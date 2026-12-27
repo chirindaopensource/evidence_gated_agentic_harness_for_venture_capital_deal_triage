@@ -1,0 +1,123 @@
+# ============================================================================#
+#
+#  DealsFlow: An Evidence-Gated Agentic Harness for Venture Capital Deal Triage
+#
+#  Python package requirements for the complete reconstruction of the
+#  framework presented in "DealsFlow: An Evidence-Gated Agentic Harness for
+#  Venture Capital Deal Triage" by Ming Ze Tang, David Cutting, Boyd Carson
+#  and Vasiliki Carson (2026). A language model reads a pitch deck, cites
+#  evidence and rates six categories; code combines the ratings, caps them
+#  and only ever lowers them. The evaluation then tests how far the scores
+#  could reflect hindsight rather than judgement.
+#
+#  Core Methodological Components:
+#  • Pre-fetch pattern: evidence is retrieved, indexed and frozen before one
+#    scoring pass
+#  • Stage-aware corroboration ceiling (78, 70 or 60 out of 100)
+#  • Weighted composite over six categories, computed in code
+#  • Sceptic pass whose merge may lower a score but never raise it
+#  • Outcome classes, right-censoring diagnosis and a mature evaluation set
+#  • Spearman correlation and AUC with percentile and paired bootstrap
+#    intervals
+#  • Leakage diagnostic, label audit, timing study and claim-support study
+#
+#  Environment:
+#  • Python 3.14 (verified on Python 3.14.6, Anaconda distribution)
+#  • Every active pin below is the version installed in the verified
+#    environment
+#  • The commented pins are optional tools that were not installed there.
+#    They are needed only for live web retrieval
+#  • The standard-library modules of the import block need no entry here
+#
+#  Paper Reference:
+#  Tang, M. Z., Cutting, D., Carson, B., & Carson, V. (2026). DealsFlow: An
+#  Evidence-Gated Agentic Harness for Venture Capital Deal Triage. arXiv
+#  preprint arXiv:2610.32380.
+#  https://arxiv.org/abs/2610.32380
+#
+#  Author: CS Chirinda
+#  License: MIT
+#  Version: 1.0.0
+#
+# ============================================================================#
+
+# ----------------------------------------------------------------------------
+# Core numerical stack
+# ----------------------------------------------------------------------------
+
+# import numpy as np; import numpy.typing as npt;
+# from numpy.typing import NDArray: arrays and seeded bootstrap draws
+numpy==2.4.6
+
+# import pandas as pd; from pandas.api import types as ptypes;
+# from pandas.api.types import is_bool_dtype, is_numeric_dtype:
+# the eight input tables and every tabular artefact
+pandas==3.0.3
+
+# ----------------------------------------------------------------------------
+# Statistics and baseline models
+# ----------------------------------------------------------------------------
+
+# from scipy import stats; from scipy.special import expit as _expit;
+# from scipy.stats import chi2, kruskal, norm:
+# mid-ranks, the Kruskal-Wallis test and normal quantiles
+scipy==1.18.0
+
+# from sklearn.linear_model import LogisticRegression;
+# from sklearn.metrics import cohen_kappa_score, roc_auc_score;
+# from sklearn.model_selection import StratifiedKFold:
+# the logistic baselines and the cross-checks of kappa and AUC
+scikit-learn==1.9.0
+
+# ----------------------------------------------------------------------------
+# Schemas and validation
+# ----------------------------------------------------------------------------
+
+# from pydantic import BaseModel, ConfigDict, Field and others:
+# typed records for model replies, queries and call logs
+pydantic==2.13.4
+
+# import jsonschema; from jsonschema import Draft202012Validator;
+# from jsonschema.exceptions import SchemaError, ValidationError:
+# the strict profile schema and the audit record schema
+jsonschema==4.25.1
+
+# ----------------------------------------------------------------------------
+# Deck extraction and outside services
+# ----------------------------------------------------------------------------
+
+# importlib.import_module("pypdf"): text extraction from the pitch decks.
+# Task 5 refuses any other version, because config.yaml pins this one
+pypdf==3.17.4
+
+# import requests: the Companies House client
+requests==2.34.2
+
+# from openai import AzureOpenAI: the hosted scoring model
+openai==3.63.0
+
+# import httpx: reads each site's robots.txt; openai needs it too
+httpx==0.28.1
+
+# import tiktoken: counts tokens for the prompt and evidence budgets
+tiktoken==0.14.0
+
+# import ddgs: live web search, at the version pinned in config.yaml
+# ddgs==9.0.0
+
+# import crawl4ai: live page crawling, at the version pinned in config.yaml
+# crawl4ai==0.3.7
+
+# ----------------------------------------------------------------------------
+# Usage example and notebook environment
+# ----------------------------------------------------------------------------
+
+# from faker import Faker: the synthetic companies of usage_example.md
+Faker==40.83.0
+
+# import yaml: reads config.yaml in usage_example.md
+PyYAML==6.0.3
+
+# Jupyter front end and kernel for the notebook
+notebook==7.5.7
+ipykernel==6.31.0
