@@ -68,7 +68,7 @@ The project builds a **screening pipeline in which a language model rates and or
 > - **The data are not available.** The paper's portfolio, decks and prompts are proprietary, so the [usage example](#usage) invents 245 portfolio records, 142 decks, and all the scores and reviews. Its numbers show that the code works and say nothing about real companies.
 > - **What was run.** The usage example ran Tasks 1 to 26 in one call. Every task finished except Task 25, which compares the results with the paper and correctly closed its gate, because invented scores cannot match the published ones.
 > - **What was not run.** The complete study was not run with a live language model, live web search or the live company registry.
-> - **What is reconstructed.** The paper withholds its prompts and leaves other settings open. The wording of the prompts and queries, the stage keywords and the token budgets are therefore this project's own, and `config.yaml` marks such settings.
+> - **What is reconstructed.** The paper withholds its prompts and leaves other settings open. The wording of the prompts and queries, the stage keywords and the token budgets are therefore this project's own, and `config.yaml` marks such settings. The deals on which the vintage baseline is fitted are also this project's choice, recorded in Task 4's fidelity ledger.
 > - **What remains a target.** Every published number quoted below is a comparison value stored in `config.yaml`, and the pipeline never returns one as its own result.
 
 ## Table of Contents
@@ -161,6 +161,8 @@ $$
 \mathcal{M}=\lbrace j:(t_{v}-t_{j})/365.25\ge 3\rbrace
 $$
 
+A logistic regression of write-off on entry year measures what age alone explains. The paper does not say which deals it was fitted on. This project fits one model on all 243 deals for the first figure and another on the 142 mature deals for the second, and the vintage baseline uses the second model.
+
 **Ranking statistics.** Spearman's $\rho$ is the correlation between the ranks of the score and of the multiple. The AUC is the chance that a deal from group $P$ scores higher than a deal from group $N$, with ties counted as one half:
 
 $$
@@ -169,7 +171,7 @@ $$
 
 The paper uses two of them: the first separates write-offs from the rest (`auc_0` in the code), and the second separates multiples above 2 from the rest (`auc_2`). Intervals come from 10,000 bootstrap resamples of deals, and two configurations are always compared on the same resamples.
 
-**The leakage diagnostic.** For each deal, the share of its four factual categories that are corroborated is computed, and a Kruskal–Wallis test compares this share across five outcome groups. A difference can mean that good companies leave better evidence at the time, or that success creates evidence later, and the test cannot tell the two apart.
+**The leakage diagnostic.** For each deal, the share of its four factual categories that are corroborated is computed, and a Kruskal–Wallis test compares this share across five outcome groups. The share takes only five values, so the statistic is corrected for ties; the paper does not say whether it made this correction. A difference can mean that good companies leave better evidence at the time, or that success creates evidence later, and the test cannot tell the two apart.
 
 **Outside the scope, (4) to (6).** The paper also describes a similarity score between deals and a historical adjustment, but it does not evaluate them. Their settings are kept in `config.yaml`, and the pipeline does not run them.
 
@@ -2080,7 +2082,7 @@ spearman_rho          -0.077  -0.176    0.012
 guardrail  n_affected  mean_reduction_all_deals  n_composite_increases
   ceiling          71                      1.58                      0
   sceptic         106                      2.89                      0
-corroboration by outcome: H(4) = 3.55, p = 0.470
+corroboration by outcome: H(4) = 3.79, p = 0.435
 minutes: manual 46.1, assisted 17.3, saved 28.8
 claims rated: 240, agreement 0.929
 corrections: 36 in 20 reports
@@ -2094,7 +2096,7 @@ The first table counts the deals of each outcome class. The next two hold the ra
 *   **Ranking.** The full pipeline reaches $\rho$ = 0.561 and an `auc_0` of 0.754. This is the signal planted in Step 3, seen through the pipeline's arithmetic. It says nothing about the skill of a real model.
 *   **Guardrails.** Both may only lower a score, and neither raised one: the last column is zero. The ceiling lowered 71 of the 142 decks and the sceptic pass 106.
 *   **Cost of the guardrails.** All three statistics fall when the guardrails are added. Only the interval for `auc_2` excludes zero; the other two do not.
-*   **Leakage diagnostic.** The test finds no link between corroboration and outcome (p = 0.470). None was planted, because the evidence labels were drawn without looking at the outcome.
+*   **Leakage diagnostic.** The test finds no link between corroboration and outcome (p = 0.435). None was planted, because the evidence labels were drawn without looking at the outcome.
 *   **Human studies.** The minutes, the agreement rate and the corrections are invented inputs, so the 28.8 minutes saved is not a finding.
 
 ### **Summary of the Execution Flow**
@@ -2141,7 +2143,7 @@ The first table counts the deals of each outcome class. The next two hold the ra
 | Corroboration by outcome | `task_19/task_19_bucket_table.csv` | Table 4 |
 | Estimates and intervals | `task_16/task_16_marginal_point_estimates.csv`, `task_16/task_16_bootstrap_intervals.csv` | Table 5 |
 | Paired differences | `task_18/paired_contrasts.csv` | Table 6 |
-| Scores by outcome class | `task_16/task_16_score_distribution.csv` | Table 7 |
+| Scores by outcome group | `task_16/task_16_score_distribution.csv` | Table 7 |
 | Effect of the guardrails | `task_18/guardrail_accounting.csv` | Table 8 |
 | Analyst time | `task_22/task_22_saving_summary.json` | Table 9 |
 | Claim support | `task_23/claim_support_summary_task_23.json` | Table 10 |
