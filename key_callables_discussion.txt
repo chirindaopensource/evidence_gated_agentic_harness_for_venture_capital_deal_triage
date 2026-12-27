@@ -82,7 +82,7 @@ $$
 \mathcal{M}=\lbrace j : (t_{v}-t_{j})/365.25\ge 3\rbrace.
 $$
 
-- **Implementation distinction**: the logistic model is fitted once on all deals and then evaluated on both sets, so the contrast shows what elapsed time alone explains.
+- **Implementation distinction**: the logistic model is fitted twice, on all deals and on the mature set, and each fit is evaluated on its own deals. The paper does not say which deals it used; the fidelity ledger records this choice and its evidence.
 
 ### Task 5 — `run_task_5`
 
@@ -187,7 +187,7 @@ $$
 s_{i}\in[0,100],\qquad \mathrm{label}_{i}\in\lbrace \text{external},\text{registry},\text{deck only},\text{none}\rbrace.
 $$
 
-- **Implementation distinction**: the label is the model's own judgement, not a match made by code. Temperature is 0.1 with no seed, so a repeated run can give different scores.
+- **Implementation distinction**: the label is the model's own judgement, not a match made by code. Founders may carry an external or registry label, because Table 13 of the paper names their sources; vision may not. Temperature is 0.1 with no seed, so a repeated run can give different scores.
 
 ### Task 12 — `run_task_12`
 
@@ -247,13 +247,13 @@ $$
 S_{j}^{\mathrm{corr}}=\frac{1}{4}\sum_{i=1}^{4}\kappa_{ij}.
 $$
 
-- **Implementation distinction**: total capital invested is never a feature, because follow-on money is decided after the outcome begins to show. Arms with a sceptic use two calls and the others one, so the call budgets are not matched.
+- **Implementation distinction**: total capital invested is never a feature, because follow-on money is decided after the outcome begins to show. The vintage baseline is fitted on the mature set, as in Task 4; the paper does not say which deals it used. Arms with a sceptic use two calls and the others one, so the call budgets are not matched.
 
 ### Task 16 — `run_task_16`
 
 - **Inputs**: `frames["scoring_output"]`, `frames["outcome_frame"]`, `study_configuration`, `output_dir`.
 - **Process**: for each configuration it computes Spearman's correlation and two AUCs, checks each against a second method, and calls `percentile_bootstrap_interval_task_16` for the intervals.
-- **Outputs**: point estimates, intervals, score distributions by class and the overlap between classes, in four CSV files.
+- **Outputs**: point estimates, intervals, score distributions by outcome group and the overlap between groups, in four CSV files.
 - **Transformation**: scores and outcomes per deal become the statistics of Tables 5 and 7.
 - **Research role**: implements the "95% percentile bootstrap intervals over deals with 10,000 resamples".
 - **Equations**: with mid-ranks $r_{j}$ and $q_{j}$ of score and multiple, and classes $P$ and $N$,
@@ -262,7 +262,7 @@ $$
 \rho=\frac{\sum_{j}(r_{j}-\bar{r})(q_{j}-\bar{q})}{\sqrt{\sum_{j}(r_{j}-\bar{r})^{2}\sum_{j}(q_{j}-\bar{q})^{2}}},\qquad \mathrm{AUC}=\frac{1}{\lvert P\rvert\lvert N\rvert}\sum_{a\in P}\sum_{b\in N}\left(\mathbf{1}[S_{a}\gt S_{b}]+\tfrac{1}{2}\mathbf{1}[S_{a}=S_{b}]\right).
 $$
 
-- **Implementation distinction**: the seed (42) and the tie rules are choices, because the paper states neither. Every statistic uses the same resampled deals.
+- **Implementation distinction**: the seed (42) and the tie rules are choices, because the paper states neither. Every statistic uses the same resampled deals. The five outcome groups come from Task 19's `assign_outcome_bucket_task_19`, so Tables 4 and 7 share one mapping.
 
 ### Task 17 — `run_task_17`
 
@@ -301,13 +301,13 @@ $$
 - **Outputs**: fractions, exclusions, the bucket table, the test result and an interpretation block.
 - **Transformation**: four labels per deal become one fraction, and the fractions become Table 4.
 - **Research role**: the leakage diagnostic behind RQ1. The pattern found is one "a hindsight-contaminated retrieval would produce", and also one that genuine early traction would produce.
-- **Equations**: with $n_{g}$ deals and mean rank $\bar{R}_{g}$ in bucket $g$, and $n$ deals in total,
+- **Equations**: with $n_{g}$ deals and mean rank $\bar{R}_{g}$ in bucket $g$, $n$ deals in total, and $t_{k}$ deals sharing the $k$-th distinct fraction,
 
 $$
-H=\frac{12}{n(n+1)}\sum_{g=1}^{5}n_{g}\left(\bar{R}_{g}-\frac{n+1}{2}\right)^{2}.
+H=\frac{1}{C}\cdot\frac{12}{n(n+1)}\sum_{g=1}^{5}n_{g}\left(\bar{R}_{g}-\frac{n+1}{2}\right)^{2},\qquad C=1-\frac{\sum_{k}(t_{k}^{3}-t_{k})}{n^{3}-n}.
 $$
 
-- **Implementation distinction**: the unit is the deal, not the category label. $H$ has no tie correction; a corrected value is reported only as a diagnostic.
+- **Implementation distinction**: the unit is the deal, not the category label. $H$ is corrected for ties, as in SciPy; the uncorrected value is reported only as a diagnostic. The paper does not say which it used.
 
 ### Task 20 — `run_task_20`
 

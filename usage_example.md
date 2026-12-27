@@ -1688,7 +1688,7 @@ spearman_rho          -0.077  -0.176    0.012
 guardrail  n_affected  mean_reduction_all_deals  n_composite_increases
   ceiling          71                      1.58                      0
   sceptic         106                      2.89                      0
-corroboration by outcome: H(4) = 3.55, p = 0.470
+corroboration by outcome: H(4) = 3.79, p = 0.435
 minutes: manual 46.1, assisted 17.3, saved 28.8
 claims rated: 240, agreement 0.929
 corrections: 36 in 20 reports
@@ -1702,7 +1702,7 @@ The first table counts the deals of each outcome class. The next two hold the ra
 *   **Ranking.** The full pipeline reaches $\rho$ = 0.561 and an `auc_0` of 0.754. This is the signal planted in Step 3, seen through the pipeline's arithmetic. It says nothing about the skill of a real model.
 *   **Guardrails.** Both may only lower a score, and neither raised one: the last column is zero. The ceiling lowered 71 of the 142 decks and the sceptic pass 106.
 *   **Cost of the guardrails.** All three statistics fall when the guardrails are added. Only the interval for `auc_2` excludes zero; the other two do not.
-*   **Leakage diagnostic.** The test finds no link between corroboration and outcome (p = 0.470). None was planted, because the evidence labels were drawn without looking at the outcome.
+*   **Leakage diagnostic.** The test finds no link between corroboration and outcome (p = 0.435). None was planted, because the evidence labels were drawn without looking at the outcome.
 *   **Human studies.** The minutes, the agreement rate and the corrections are invented inputs, so the 28.8 minutes saved is not a finding.
 
 ### **Summary of the Execution Flow**
