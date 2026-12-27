@@ -1,0 +1,1709 @@
+{
+  "_header": [
+    "DealsFlow: An Evidence-Gated Agentic Harness for Venture Capital Deal Triage",
+    "Study Configuration",
+    "",
+    "This file holds every study parameter that the top-level orchestrator",
+    "run_task_27 consumes, for the reconstruction of \"DealsFlow: An Evidence-Gated",
+    "Agentic Harness for Venture Capital Deal Triage\" by Ming Ze Tang, David",
+    "Cutting, Boyd Carson and Vasiliki Carson (2026). It is a leaf-for-leaf",
+    "conversion of the project's STUDY_CONFIG dictionary.",
+    "",
+    "Configuration Blocks:",
+    "• Study identity, provenance and claim scope",
+    "• Language model identity, credentials, sampling and prompt templates",
+    "• Deck ingestion, evidence bundling and token budget",
+    "• Query templates, search, crawling and the company registry",
+    "• Corroboration labels, stage tiers, ceilings, weights and sceptic rule",
+    "• Pipeline structure, gating, governance and baseline training",
+    "• Memory components that the paper describes but does not evaluate",
+    "• Portfolio data set, outcome classes and the mature evaluation set",
+    "• Configurations, baselines and bootstrap inference",
+    "• Analyst timing study and claim-support study",
+    "• Scoring rubric, plot settings and methodological notes",
+    "• Integrity assertions, undisclosed parameters and verification targets",
+    "",
+    "Conventions:",
+    "• null stands for Python None, and Python tuples are written as lists",
+    "• verification_targets and the reported figures are the paper's published",
+    "  results. They are comparison targets, not results of this code",
+    "• No credential is stored here: only the names of the environment variables",
+    "  that hold them",
+    "",
+    "Paper Reference:",
+    "Tang, M. Z., Cutting, D., Carson, B., & Carson, V. (2026). DealsFlow: An",
+    "Evidence-Gated Agentic Harness for Venture Capital Deal Triage. arXiv",
+    "preprint arXiv:2610.32380.",
+    "https://arxiv.org/abs/2610.32380",
+    "",
+    "Author: CS Chirinda",
+    "License: MIT",
+    "Version: 1.0.0"
+  ],
+  "STUDY_CONFIG": {
+    "meta": {
+      "paper_title": "DealsFlow: An Evidence-Gated Agentic Harness for Venture Capital Deal Triage",
+      "authors": [
+        "Ming Ze Tang",
+        "David Cutting",
+        "Boyd Carson",
+        "Vasiliki Carson"
+      ],
+      "institutions": [
+        "Queen's University Belfast",
+        "Sapphire Capital Partners"
+      ],
+      "funding_context": "KTP (Innovate UK)",
+      "codebase_ownership": "jointly QUB and Sapphire Capital Partners",
+      "valuation_date": "2026-07-08",
+      "currency": "GBP",
+      "scheme_scope": [
+        "SEIS",
+        "EIS"
+      ],
+      "data_released": false,
+      "code_released": false,
+      "prompts_released": false,
+      "claimed_scope": [
+        "pattern implementable in a production setting",
+        "guardrails behave as designed; neither raised a score",
+        "on 142 mature deals rank-correlated with total-value multiple, modest margin over unconstrained LLM"
+      ],
+      "explicit_non_claims": [
+        "better screening of incoming deals than analysts",
+        "survival of improvement without hindsight in evidence",
+        "lower-only rule matters beyond any second review",
+        "stability of scores across repeated runs",
+        "false negatives observable",
+        "generalisable beyond one fund, one model"
+      ],
+      "compliance_claimed": false,
+      "reproduction_scope": "reconstruction_of_design_not_of_reported_values"
+    },
+    "llm": {
+      "identity": {
+        "scoring_model_name": "GPT-6 Luna",
+        "scoring_model_id": "gpt-6-luna",
+        "access_path": "Microsoft Azure",
+        "azure_region": "EU",
+        "model_documentation_ref_key": "openai2026",
+        "model_documentation_url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+        "knowledge_cutoff": "2026-05-18",
+        "cutoff_postdates_most_outcomes": true,
+        "cutoff_leakage_classification": "residual_uncontrolled"
+      },
+      "credentials": {
+        "api_key": null,
+        "api_key_environment_variable": "AZURE_OPENAI_KEY",
+        "endpoint_url": null,
+        "endpoint_environment_variable": "AZURE_OPENAI_ENDPOINT",
+        "deployment_name": null,
+        "credential_embedded_in_audit_record": false
+      },
+      "sampling": {
+        "temperature": 0.1,
+        "temperature_applies_to_every_call": true,
+        "fixed_seed": null,
+        "other_sampling_and_reasoning_settings": "Azure defaults",
+        "determinism_claimed": false,
+        "run_to_run_variance_measured": false,
+        "runs_per_deal_per_configuration": 1,
+        "batch_size_at_inference": null
+      },
+      "data_protection_at_inference_boundary": {
+        "prompts_used_for_training": false,
+        "outputs_shared_across_customers": false,
+        "abuse_monitoring_retention_days": 30,
+        "retention_exemption_may_apply": true
+      },
+      "second_call_sceptic": {
+        "sceptic_model": "same model as scoring",
+        "sceptic_evaluation_path": "same evaluation path",
+        "sceptic_call_ordinal": 2,
+        "sceptic_direction_constraint": "lower_only",
+        "sceptic_max_reduction_per_category": 20,
+        "sceptic_receives": [
+          "post_ceiling_score",
+          "cited_evidence"
+        ],
+        "direction_constraint_enforced_in": "code",
+        "bundle_hash_identity_assertion": true
+      },
+      "prompt_templates": {
+        "fidelity": {
+          "content": "[SPEC] §3.1–§3.3 + App. B",
+          "wording": "[RECON] — the paper withholds prompts (§7)"
+        },
+        "profiling": {
+          "output_fields": [
+            "company_name",
+            "sector",
+            "stage",
+            "capital_ask",
+            "revenue_band",
+            "geography",
+            "founders"
+          ],
+          "founders_substructure": {
+            "name": "str",
+            "role": "str"
+          },
+          "template": "You extract a structured company profile from a venture-capital pitch deck.\n\nReturn a single JSON object with exactly these fields and no others:\n  company_name, sector, stage, capital_ask, revenue_band,\n  geography, founders (a list of objects with fields name and role)\n\nRules:\n  - Report only what the deck states. Do not infer missing values.\n  - If a field is absent, set it to null.\n  - For stage, quote the deck's own wording verbatim.\n  - For founders, preserve the order in which they appear.\n",
+          "delimiter_wrapping_applied": true,
+          "pattern_stripping_applied": true,
+          "json_mode_enforced": true
+        },
+        "scoring": {
+          "template": "You are scoring an early-stage investment application.\n\nYou are given (a) the deck text and (b) an indexed evidence bundle. Every retrieved page carries a numbered source index. Cite the index, never the URL.\n\nScore each of six categories from 0 to 100 against ONE shared band set applied identically to all six categories:\n  75-100  exceptional or clearly strong\n  55-74   credible with open questions\n  35-54   weak\n  0-34    poor or incoherent\n\nCategories: vision, market, financials_and_valuation, founders,\ntraction, differentiation.\n\nRules:\n  - Judge against what is normal for the company's stage.\n  - Use the full range of the scale.\n  - Do NOT deduct for missing corroboration. A separate code step\n    caps uncorroborated factual categories; deducting here would\n    double-penalise the same deficiency.\n  - For each category return: score, one-line justification,\n    support label in {external, registry, deck_only, none},\n    and cited source index (or null where none applies).\n",
+          "delimiter_wrapping_applied": true,
+          "pattern_stripping_applied": true,
+          "composite_forbidden_in_output": true
+        },
+        "sceptic": {
+          "template": "You are a sceptical second reviewer.\n\nYou are given, for each category, the current score and the evidence cited in support of it.\n\nReturn a proposed revised score for each category. You may propose a lower score. Any proposal to raise a score will be discarded by code without further review.\n\nRules:\n  - Adjust a score ONLY where you can name a specific contradiction or implausibility in the cited evidence.\n  - Do NOT adjust merely because corroboration is missing; that is handled separately and a second deduction would double-penalise.\n  - State the named contradiction alongside each proposed revision.\n",
+          "delimiter_wrapping_applied": true,
+          "pattern_stripping_applied": true
+        },
+        "reflection": {
+          "template": "You are given one logged investment outcome and the prior screen for that deal.\n\nPropose at most one generalisable lesson that would change how a similar application is screened in future.\n\nRules:\n  - State the lesson as a falsifiable hypothesis.\n  - Cite the specific logged outcome that supports it.\n  - Do not propose changes to category weights or ceiling values.\n  - If the single outcome does not support a generalisable lesson, return no lesson.\n"
+        },
+        "absent_prompt_text": {
+          "profile_prompt_text": "[UNSPECIFIED] §7",
+          "scoring_prompt_text": "[UNSPECIFIED] §7",
+          "sceptic_prompt_text": "[UNSPECIFIED] §7",
+          "corroboration_prompt_text": "[UNSPECIFIED] §7"
+        }
+      }
+    },
+    "preprocessing": {
+      "ingestion": {
+        "max_decks_per_batch": 10,
+        "batch_constraint_enforced_at": "ingestion_boundary",
+        "pdf_text_extractor": "pypdf",
+        "pinned_pypdf_version": "3.17.4",
+        "ocr_enabled": false,
+        "layout_analysis_enabled": false,
+        "visual_content_admitted_to_context": false,
+        "deck_provenance_requirement": "pre_decision_archive_copy",
+        "later_investor_updates_admitted": false,
+        "scanned_page_failure_mode": "flag_and_route_to_analyst",
+        "max_scan_density_for_automatic_scoring": 0.2,
+        "reading_order_guaranteed": false
+      },
+      "structured_profile_construction": {
+        "profile_output_fields": [
+          "company_name",
+          "sector",
+          "stage",
+          "capital_ask",
+          "revenue_band",
+          "geography",
+          "founders"
+        ],
+        "profile_produced_by": "single_llm_pass",
+        "profile_is_first_dimensionality_reduction": true
+      },
+      "evidence_bundling_and_freeze": {
+        "dependencies_declared_before_generation": true,
+        "model_selects_tools_during_generation": false,
+        "single_generation_call_over_frozen_context": true,
+        "numbered_source_index_per_page": true,
+        "source_index_start_for_web_pages": 2,
+        "source_list_persisted_fields": [
+          "title",
+          "url"
+        ],
+        "freeze_barrier_precedes_generation": true,
+        "evidence_identical_across_screens_guaranteed": false,
+        "token_budget_allocation_per_deal": {
+          "registry": 0.05,
+          "crawled_web": 0.6,
+          "deck_passages": 0.35,
+          "rule_is_uniform_across_deals": true
+        }
+      }
+    },
+    "retrieval": {
+      "query_template": {
+        "max_web_queries_per_deck": 10,
+        "hard_cap_web_queries": 12,
+        "max_founders_queried": 3,
+        "extra_query_per_stated_role": 1,
+        "n_company_queries": 3,
+        "company_query_subkinds": [
+          "news_and_funding",
+          "competitors",
+          "customers_and_traction"
+        ],
+        "n_market_queries": 1,
+        "market_query_condition": "sector_was_extracted",
+        "template_budget_binding_case": 10,
+        "query_wording_fixed_by_template": true,
+        "query_wording_frozen_before_any_run": true,
+        "query_wording_text": {
+          "founder_name": "{founder_name} {company_name}",
+          "founder_role": "{founder_name} {role} {company_name}",
+          "news_and_funding": "{company_name} funding round OR announcement OR raise",
+          "competitors": "{company_name} competitors OR alternatives",
+          "customers_and_traction": "{company_name} customers OR clients OR traction OR reviews",
+          "sector_market_size": "{sector_canonical} market size {geography}"
+        },
+        "dedupe_rule": "dedupe_by_canonical_url"
+      },
+      "search_execution": {
+        "search_library": "ddgs",
+        "pinned_ddgs_version": "9.0.0",
+        "backend_rotation_enabled": true,
+        "results_per_query": 5,
+        "pages_crawled_per_query": 2,
+        "crawler": "crawl4ai",
+        "pinned_crawl4ai_version": "0.3.7",
+        "char_cap_per_page": 4000,
+        "truncation_rule": "first_4000_chars",
+        "result_cache_ttl_hours": 24,
+        "date_filter_on_search": null,
+        "date_filter_applied_in_any_run": false,
+        "retry_policy": {
+          "max_attempts": 3,
+          "base_delay_seconds": 2.0,
+          "max_delay_seconds": 30.0,
+          "on_persistent_failure": "degrade_coverage_no_substitution"
+        },
+        "crawl_retry_policy": {
+          "max_attempts": 2,
+          "base_delay_seconds": 3.0,
+          "on_persistent_failure": "record_http_status_no_substitution"
+        }
+      },
+      "registry_channel": {
+        "registry_provider": "Companies House",
+        "registry_endpoint": "https://developer.company-information.service.gov.uk/",
+        "registry_fields_passed_to_model": [
+          "status",
+          "incorporation_date",
+          "charge_counts",
+          "active_officers"
+        ],
+        "registry_date_filter_applied": false,
+        "registry_date_filter_capability": false,
+        "registry_leakage_classification": "residual_uncontrolled",
+        "registry_fields_deliberately_excluded": [
+          "filing_history",
+          "accounts",
+          "persons_with_significant_control",
+          "insolvency",
+          "prior_names"
+        ]
+      },
+      "derived_evidence_budgets": {
+        "max_search_results_total": 50,
+        "max_pages_crawled_total": 20,
+        "max_web_characters_total": 80000
+      }
+    },
+    "scoring_pipeline": {
+      "corroboration": {
+        "labels": [
+          "external",
+          "registry",
+          "deck_only",
+          "none"
+        ],
+        "label_granularity": "per_category",
+        "corroborated_labels": [
+          "external",
+          "registry"
+        ],
+        "fail_closed": true,
+        "k_i_rule": "k_i = 1 iff label in {external, registry}",
+        "label_is_model_judgement_not_code_match": true,
+        "n_factual_categories": 4,
+        "n_total_categories": 6
+      },
+      "stage_tier": {
+        "stage_tier_domain": [
+          "early",
+          "unknown",
+          "growth"
+        ],
+        "stage_assignment_method": "keyword_match_on_deck_reported_stage",
+        "stage_match_precedence": [
+          "growth_first",
+          "early_second"
+        ],
+        "growth_terms": [
+          "Series A",
+          "Series B",
+          "Series C",
+          "growth round",
+          "growth stage"
+        ],
+        "early_terms": [
+          "pre-seed",
+          "preseed",
+          "seed",
+          "angel",
+          "pre-revenue",
+          "pre-revenue stage",
+          "friends and family"
+        ],
+        "missing_or_unrecognised_stage_tier": "unknown",
+        "stage_field_source": "deck_reported_stage",
+        "stage_field_must_not_be_confused_with": "export stage_at_entry"
+      },
+      "ceiling": {
+        "ceiling_by_tier": {
+          "early": 78,
+          "unknown": 70,
+          "growth": 60
+        },
+        "ceiling_is_cap_not_multiplier": true,
+        "ceiling_applied_to": "factual_categories_only",
+        "ceiling_applied_in": "code",
+        "ceiling_value_tuning": "none_on_eval_portfolio",
+        "ceiling_eligible_categories": [
+          "market",
+          "financials_and_valuation",
+          "traction",
+          "differentiation"
+        ],
+        "ceiling_exempt_categories": [
+          "vision",
+          "founders"
+        ],
+        "prop31_bound_early": 85.33,
+        "prop31_bound_unknown": 80.0,
+        "prop31_bound_growth": 73.33,
+        "prop31_factual_weight_sum": 6.0,
+        "prop31_exempt_weight_max_total": 300,
+        "prop31_is_arithmetic_not_finding": true,
+        "runtime_assertion_required": true
+      },
+      "composite": {
+        "category_weights": {
+          "vision": 1.0,
+          "market": 1.5,
+          "financials_and_valuation": 1.5,
+          "founders": 2.0,
+          "traction": 1.5,
+          "differentiation": 1.5
+        },
+        "weight_sum": 9.0,
+        "composite_form": "weighted_mean_of_effective_scores",
+        "score_domain": [
+          0,
+          100
+        ],
+        "composite_range": [
+          0,
+          100
+        ],
+        "weights_agreed_with": "fund investment committee",
+        "weights_tuned_on_eval_portfolio": false,
+        "weights_changed_since_first_commit": false,
+        "weights_rationale_ref_key": "gompers2020",
+        "rounding_policy": "round_half_up_to_2dp_at_output_only",
+        "arithmetic_in_code_only": true
+      },
+      "sceptic": {
+        "revision_operator": "max(s_tilde_i - 20, min(s_tilde_i, s_sceptic_i))",
+        "max_reduction_points_per_category": 20,
+        "monotone_non_increasing": true,
+        "increases_representable": false,
+        "apply_to": "post_ceiling_scores",
+        "recompute_composite_after": true,
+        "may_adjust_for_missing_corroboration": false,
+        "may_adjust_only_on": "named_contradiction_or_implausibility",
+        "double_penalisation_prevented_in": "prompt_and_code"
+      }
+    },
+    "architecture": {
+      "pipeline_dag": {
+        "stages": [
+          "1_ingestion_and_context_enrichment",
+          "2_deterministic_triage",
+          "3_parallel_multi_agent_evaluation",
+          "4_governance_and_human_decision"
+        ],
+        "figure_is_placeholder_not_rendered": true,
+        "node_inventory": {
+          "N1_batch_uploader": {
+            "in": "PDF bytes",
+            "out": "batch",
+            "deterministic": true
+          },
+          "N2_text_extractor": {
+            "in": "PDF",
+            "out": "text",
+            "deterministic": true,
+            "lossy": [
+              "images",
+              "charts"
+            ]
+          },
+          "N3_profiler": {
+            "in": "text",
+            "out": "profile_pi",
+            "deterministic": false
+          },
+          "N4_orchestrator": {
+            "in": "pi",
+            "out": "query_set",
+            "deterministic": true
+          },
+          "N5_registry_client": {
+            "in": "pi.company_name",
+            "out": "registry",
+            "deterministic": true
+          },
+          "N6_search_client": {
+            "in": "query_set",
+            "out": "URLs",
+            "deterministic": false
+          },
+          "N7_crawler": {
+            "in": "URLs",
+            "out": "page_text",
+            "deterministic": false,
+            "lossy": [
+              "truncation_to_4000"
+            ]
+          },
+          "N8_portfolio_memory": {
+            "in": "pi",
+            "out": "matches/b/lambda",
+            "evaluated": false
+          },
+          "N9_evidence_indexer": {
+            "in": "registry + pages",
+            "out": "frozen_E_plus_L",
+            "deterministic": true
+          },
+          "N10_corroboration_labeller": {
+            "in": "E+text",
+            "out": "labels",
+            "deterministic": false,
+            "code_rule": "fail_closed"
+          },
+          "N11_scorer": {
+            "in": "E+text+rubric",
+            "out": "six_scores+citations",
+            "deterministic": false
+          },
+          "N12_combiner": {
+            "in": "scores+flags+stage",
+            "out": "s_tilde + S",
+            "deterministic": true
+          },
+          "N13_sceptic": {
+            "in": "s_tilde + bundle_hash",
+            "out": "proposed_revision",
+            "deterministic": false,
+            "gated_by": "lower_only",
+            "asserts_bundle_hash_identity": true
+          },
+          "N14_gate": {
+            "in": "S_post_sceptic",
+            "out": "{REJECT, ESCALATE}",
+            "deterministic": true,
+            "approval_unreachable": true
+          },
+          "N15_human_gate": {
+            "in": "escalation",
+            "out": "decision",
+            "removable": false
+          },
+          "N16_stage3_fanout": {
+            "in": "passed_gate",
+            "out": "p10/p50/p90",
+            "evaluated": false
+          },
+          "N17_audit_sink": {
+            "in": "record_fields",
+            "out": "append_only_record",
+            "hash_chained": false
+          },
+          "N18_reflection": {
+            "in": "outcomes",
+            "out": "lessons",
+            "feedback_edge": true
+          }
+        },
+        "edge_list_typed": [
+          [
+            "N1",
+            "N2",
+            "pdf_bytes"
+          ],
+          [
+            "N2",
+            "N3",
+            "text"
+          ],
+          [
+            "N2",
+            "N4",
+            "deck_passages"
+          ],
+          [
+            "N3",
+            "N4",
+            "profile_pi"
+          ],
+          [
+            "N4",
+            "N5",
+            "company_name"
+          ],
+          [
+            "N4",
+            "N6",
+            "query_set"
+          ],
+          [
+            "N6",
+            "N7",
+            "urls"
+          ],
+          [
+            "N7",
+            "N9",
+            "page_text"
+          ],
+          [
+            "N5",
+            "N9",
+            "registry_record"
+          ],
+          [
+            "N9",
+            "N10",
+            "indexed_evidence"
+          ],
+          [
+            "N9",
+            "N11",
+            "indexed_evidence"
+          ],
+          [
+            "N11",
+            "N12",
+            "scores_plus_citations"
+          ],
+          [
+            "N10",
+            "N12",
+            "corroboration_flags"
+          ],
+          [
+            "N12",
+            "N13",
+            "post_ceiling_scores"
+          ],
+          [
+            "N13",
+            "N12",
+            "sceptic_proposal_recompute"
+          ],
+          [
+            "N12",
+            "N14",
+            "composite"
+          ],
+          [
+            "N14",
+            "N16",
+            "passed"
+          ],
+          [
+            "N14",
+            "N15",
+            "terminal"
+          ],
+          [
+            "N16",
+            "N15",
+            "quantiles"
+          ],
+          [
+            "N15",
+            "N17",
+            "decision_and_record"
+          ],
+          [
+            "N18",
+            "N16",
+            "active_lessons"
+          ],
+          [
+            "N15",
+            "N18",
+            "logged_outcomes"
+          ]
+        ],
+        "only_cycle": "N15 -> N18 -> later evaluations"
+      },
+      "stage3_fanout": {
+        "fanout_primitive": "LangGraph Send()",
+        "subagent_count": "one per stage criterion",
+        "subagents_execute_in_parallel": true,
+        "each_subagent_runs_own_prefetch": true,
+        "evidence_bundles_shared_across_subagents": false,
+        "synthesis_step": "meta_agent_scenario_synthesis",
+        "output_quantiles": [
+          "p10",
+          "p50",
+          "p90"
+        ],
+        "component_evaluated_in_paper": false,
+        "epistemic_calibration_tested": false
+      },
+      "gating": {
+        "stage_type_domain": [
+          "rule_based_check",
+          "llm_evaluation",
+          "specialist_panel",
+          "human_decision_gate"
+        ],
+        "stage_order": "ascending_cost",
+        "per_stage_configurable": [
+          "criteria",
+          "weights",
+          "pass_mark"
+        ],
+        "stage_pass_mark_values": null,
+        "stage_criteria_weights": null,
+        "auto_reject_threshold": null,
+        "expensive_stage_runs_only_on_pass": "specialist_panel",
+        "intake_fields_carry_semantic_roles": true,
+        "semantic_role_examples": [
+          "revenue_band",
+          "sector",
+          "geography"
+        ],
+        "cross_fund_portability_via_semantic_roles": true
+      },
+      "governance": {
+        "triage_audit_fields": [
+          "structured_profile",
+          "category_scores_before_guardrails",
+          "category_scores_after_each_guardrail",
+          "numbered_source_list_title_url",
+          "model_identifier"
+        ],
+        "triage_stores_page_text": false,
+        "triage_stores_full_prompt": false,
+        "stage_evaluation_additional_fields": [
+          "full_prompt",
+          "response",
+          "prompt_hash"
+        ],
+        "audit_granularity_triage": "source_level",
+        "records_append_only": true,
+        "tenant_isolation_mechanism": "row_level_security",
+        "hash_chaining_used": false,
+        "cross_tenant_computation_permitted": false,
+        "auto_reject_below_threshold_permitted": true,
+        "auto_approve_permitted": false,
+        "approval_requires_explicit_human_action": true,
+        "terminal_committee_stage_removable": false,
+        "override_requires_written_justification": true,
+        "override_record_fields": [
+          "user_identity",
+          "timestamp"
+        ],
+        "defence_delimiter_wrapping": true,
+        "defence_pattern_stripping": true,
+        "defence_model_reported_injection_flags": true,
+        "injection_defences_evaluated": false,
+        "regulatory_frameworks_cited": [
+          "Principles for Businesses",
+          "SM&CR",
+          "SYSC",
+          "Consumer Duty"
+        ],
+        "record_keeping_reference": "SYSC 9"
+      },
+      "training": {
+        "neural_network_training_performed": false,
+        "logistic_baseline_trained": true,
+        "logistic_baseline_cv_folds": 5,
+        "logistic_baseline_uses_out_of_fold_predictions": true,
+        "logistic_baseline_features_reported": [
+          "sector",
+          "stage",
+          "initial_cheque"
+        ],
+        "logistic_baseline_features_effective_in_mature_set": [
+          "sector",
+          "initial_cheque"
+        ],
+        "lr_fitted_coefficients_reported": false,
+        "loss_function": null,
+        "optimiser": null,
+        "learning_rate": null,
+        "epochs": null,
+        "fine_tuning_performed": false,
+        "hand_set_constants_substitute_for_fitting": [
+          "category_weights (IC-agreed, not tuned on eval portfolio)",
+          "ceiling tiers 78/70/60 (set before the study)",
+          "sceptic cap 20 points",
+          "similarity role weights and gates",
+          "outcome codes and 0.35 adjustment bound"
+        ]
+      }
+    },
+    "memory_components": {
+      "similarity": {
+        "role_weights": {
+          "sector": 1.0,
+          "stage": 0.8,
+          "business_model": 0.6,
+          "revenue_band": 0.6,
+          "geography": 0.5,
+          "summary": 0.5,
+          "raise_amount": 0.4
+        },
+        "n_roles": 7,
+        "coverage_restriction": "R_ij = roles populated for both i and j",
+        "min_shared_roles": 2,
+        "similarity_threshold": 0.6,
+        "sharpening_gamma": 2,
+        "decay_half_life_days": 730,
+        "decay_form": "0.5**(delta/h)",
+        "age_reference_rule": "decision date, else deployment date, to as-of date",
+        "exact_match_roles": [
+          "sector",
+          "geography"
+        ],
+        "ordinal_roles": [
+          "stage",
+          "revenue_band"
+        ],
+        "ordinal_kernel": "1 - |l_i - l_j|/(L - 1)",
+        "ordinal_levels_L_stage": 4,
+        "ordinal_levels_L_revenue_band": 5,
+        "relative_difference_roles": [
+          "raise_amount"
+        ],
+        "relative_difference_kernel": "1 - |x_i - x_j|/max(|x_i|, |x_j|, 1)",
+        "jaccard_roles": [
+          "business_model",
+          "summary"
+        ],
+        "jaccard_variant": "token_jaccard",
+        "jaccard_tokenisation": "whitespace_lowercase_punct_stripped",
+        "embeddings_used": false,
+        "component_evaluated_in_paper": false
+      },
+      "historical_adjustment": {
+        "outcome_code_acquired_or_ipo": 1.0,
+        "outcome_code_active_base": 0.4,
+        "outcome_code_active_scale_days": 1095,
+        "outcome_code_active_rule": "0.4 * min(1, age_days/1095)",
+        "outcome_code_pivoted": 0.0,
+        "outcome_code_failed": -1.0,
+        "excluded_from_code": [
+          "uninvested",
+          "rejected"
+        ],
+        "code_range": [
+          -1.0,
+          1.0
+        ],
+        "support_weight_rule": "lambda = min(1, sum_j sim_j / 3)",
+        "support_weight_divisor": 3,
+        "min_funded_matches_for_adjustment": 3,
+        "adjustment_formula": "p_adj = min(1, max(0, p_model + 0.35*lambda*b))",
+        "max_probability_shift": 0.35,
+        "is_probabilistic_update": false,
+        "affects_category_scores": false,
+        "divergence_flag_rule": "p_model approves AND b <= -0.5 AND lambda >= 0.5",
+        "divergence_flag_b_threshold": -0.5,
+        "divergence_flag_lambda_threshold": 0.5,
+        "divergence_flag_recipient": "investment_committee",
+        "component_evaluated_in_paper": false
+      },
+      "reflection": {
+        "survival_snapshot_cadence": "quarterly",
+        "reflection_trigger": "on_outcome_logged",
+        "lessons_initially_active": false,
+        "min_distinct_outcomes_to_activate": 3,
+        "lessons_presentation_to_later_evaluations": "cited_hypotheses",
+        "lesson_retrieval_scope": "within_one_tenant",
+        "component_evaluated_in_paper": false
+      }
+    },
+    "dataset": {
+      "export_anchor": {
+        "records_exported": 245,
+        "valuation_date": "2026-07-08",
+        "period_first_investment_from": "2015-09",
+        "period_first_investment_to": "2026-04",
+        "vct_holdings_present": false
+      },
+      "exclusion_rule": {
+        "criterion": "no recorded investment amount",
+        "n_excluded": 2,
+        "excluded_record_value_notes": [
+          {
+            "total_value_gbp": 0.0,
+            "note": "zero value"
+          },
+          {
+            "total_value_gbp": 382.0,
+            "note": "residual value, administrative artefact"
+          }
+        ],
+        "N_retained": 243
+      },
+      "control_totals": {
+        "capital_invested_gbp_m": 272.5,
+        "total_value_gbp_m": 417.22,
+        "realised_proceeds_gbp_m": 46.4,
+        "unrealised_value_gbp_m": 370.8,
+        "aggregate_multiple": 1.53,
+        "presentation_rounding_residual_gbp_m": 0.02
+      },
+      "sector_taxonomy": {
+        "level_of_pooling": "10_level_with_other_fallback",
+        "pooling_map": null
+      },
+      "outcome_classification": {
+        "n_outcome_classes": 8,
+        "written_off_rule": "total_value_gbp == 0",
+        "at_cost_band_half_width": 0.005,
+        "at_cost_band_rule": "|m - 1| <= 0.005",
+        "breakout_threshold_multiple": 3.0,
+        "exit_classification": {
+          "profit": "m > 1.005",
+          "at_cost": "|m - 1| <= 0.005",
+          "loss": "m < 0.995"
+        },
+        "active_classification": {
+          "breakout": "m >= 3.0",
+          "up_valued": "1.005 < m < 3.0",
+          "held_at_cost": "|m - 1| <= 0.005",
+          "impaired": "0.0 < m <= 0.995"
+        },
+        "class_counts": {
+          "active_breakout": 15,
+          "active_up_valued": 50,
+          "active_held_at_cost": 102,
+          "active_impaired": 14,
+          "exited_profit": 3,
+          "exited_at_cost": 2,
+          "exited_loss": 10,
+          "written_off": 47
+        },
+        "precedence": [
+          "written_off_if_total_value_zero",
+          "exit_classification_if_all_shares_exited",
+          "active_classification_otherwise"
+        ],
+        "class_boundary_rounding_convention": null,
+        "exit_flag_vs_all_shares_exited_precedence": "all_shares_exited_authoritative",
+        "multiple_is_rank_metric_only": true,
+        "marks_are_manager_valuations": true
+      },
+      "holding_period": {
+        "start": "first_investment_date",
+        "end_active": "valuation_date",
+        "end_exited": "exit_date",
+        "years_per_year": 365.25,
+        "class_means_years": {
+          "active_breakout": 5.5,
+          "active_up_valued": 4.06,
+          "active_held_at_cost": 1.94,
+          "active_impaired": 4.41,
+          "exited_profit": 2.15,
+          "exited_at_cost": 1.8,
+          "exited_loss": 4.64,
+          "written_off": 3.42
+        },
+        "overall_mean_years": 3.14
+      },
+      "maturity_restriction": {
+        "threshold_years": 3,
+        "primary_evaluation_set_n": 142,
+        "primary_set_write_offs": 43,
+        "primary_set_above_2x": 22,
+        "primary_set_all_seed": true,
+        "diagnostic_vintage_auc_all_243": 0.72,
+        "diagnostic_vintage_auc_mature_142": 0.45,
+        "restriction_is_identification_device": true,
+        "remaining_at_cost_in_mature_set": 26
+      },
+      "stage_at_entry": {
+        "domain": [
+          "seed",
+          "pre-seed",
+          "Series A"
+        ],
+        "counts": {
+          "seed": 168,
+          "pre-seed": 73,
+          "Series A": 2
+        },
+        "stage_variation_in_mature_set": "none (all seed)"
+      },
+      "concentration_diagnostics": {
+        "non_zero_value_positions": 196,
+        "gini_non_zero_positions": 0.77,
+        "gini_all_positions": 0.81,
+        "gini_formula": "2*sum(i*x_(i))/(n*sum(x_(i))) - (n+1)/n",
+        "top_10_share_of_value": 0.506,
+        "top_49_share_of_value": 0.865
+      }
+    },
+    "evaluation": {
+      "configurations": {
+        "llm_configurations": [
+          {
+            "id": "unconstrained",
+            "ceiling": false,
+            "sceptic": false
+          },
+          {
+            "id": "ceiling_only",
+            "ceiling": true,
+            "sceptic": false
+          },
+          {
+            "id": "sceptic_only",
+            "ceiling": false,
+            "sceptic": true
+          },
+          {
+            "id": "full",
+            "ceiling": true,
+            "sceptic": true
+          }
+        ],
+        "identical_across_configurations": [
+          "model",
+          "evidence_context",
+          "rubric"
+        ],
+        "runs_per_deal_per_configuration": 1,
+        "call_budget_matched": false,
+        "mechanism_of_sceptic_gain_identified": false,
+        "alternative_explanations_enumerated": [
+          "lower_only_permission",
+          "extra_review",
+          "averaging_two_noisy_calls"
+        ]
+      },
+      "baselines": {
+        "list": [
+          "corroboration_only",
+          "vintage_only",
+          "structured_field_lr",
+          "initial_cheque"
+        ],
+        "corroboration_only_definition": "fraction of the four factual categories labelled external or registry",
+        "corroboration_only_uses_score_judgement": false,
+        "vintage_only_definition": "logistic regression on entry year",
+        "structured_field_lr_features": [
+          "sector",
+          "stage",
+          "initial_cheque"
+        ],
+        "structured_field_lr_cv_folds": 5,
+        "structured_field_lr_uses_out_of_fold_predictions": true,
+        "total_capital_invested_used_as_feature": false,
+        "initial_cheque_definition": "fund's first-round subscription",
+        "follow_on_exclusion_evidence": {
+          "mean_rounds_breakouts": 3.2,
+          "mean_rounds_at_cost": 1.4,
+          "share_capital_at_first_round": 0.485
+        },
+        "paired_test_run_against_structured_field_lr": false,
+        "feature_ablation_attributing_sector_run": false,
+        "lr_regularisation": null,
+        "lr_solver": "lbfgs",
+        "lr_sector_encoding": "one_hot_with_other_fallback"
+      },
+      "inference": {
+        "primary_metric": "spearman_rho_composite_vs_total_value_multiple",
+        "secondary_metrics": [
+          "AUC_0",
+          "AUC_2"
+        ],
+        "auc_0_definition": "P(non-write-off scores higher than write-off)",
+        "auc_0_negative_class": "written_off",
+        "auc_2_definition": "P(multiple > 2x scores higher than other)",
+        "auc_2_positive_class_threshold": 2.0,
+        "auc_2_comparator": "everything_not_in_>2x_group",
+        "auc_tie_handling": "count_half_for_ties",
+        "spearman_tie_method": "mid_ranks",
+        "bootstrap_method": "percentile",
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 42,
+        "confidence_level": 0.95,
+        "bootstrap_resampling_unit": "deals",
+        "paired_bootstrap_for_config_differences": true,
+        "paired_bootstrap_pairs_on_same_deals": true,
+        "paired_bootstrap_rule": "mean_of_per_deal_differences_not_difference_of_marginals",
+        "hanley_mcneil_inputs": {
+          "n_deals": 142,
+          "n_write_offs": 43,
+          "n_non_write_offs": 99,
+          "assumed_auc": 0.65,
+          "approximate_half_width": 0.1
+        },
+        "differences_below_half_width_declared_inconclusive": true,
+        "paired_comparisons_more_sensitive_than_marginal": true
+      }
+    },
+    "human_studies": {
+      "analyst_time": {
+        "n_applications": 20,
+        "applications_disjoint_from_portfolio": true,
+        "applications_have_known_outcomes": false,
+        "n_analysts": 2,
+        "assignments_per_analyst_per_workflow": 10,
+        "same_analyst_same_application_twice": false,
+        "counterbalanced": true,
+        "manual_start_event": "opening_the_deck",
+        "manual_end_event": "completed_summary",
+        "assisted_start_event": "opening_generated_report",
+        "assisted_end_event": "completed_final_assessment",
+        "assisted_components_logged": [
+          "reading_the_report",
+          "verifying_sources",
+          "correcting_errors",
+          "completing_the_final_assessment"
+        ],
+        "machine_time_recorded_separately": true,
+        "manual_time_broken_down": false,
+        "timing_bootstrap_resamples": 10000,
+        "timing_bootstrap_seed": 42,
+        "timing_resampling_keeps_pair_together": true,
+        "timing_interval_type": "percentile_bootstrap_for_mean",
+        "paired_difference_reported": true,
+        "significance_claims_made": false,
+        "conclusions_compared_across_workflows": false,
+        "inference_cost_per_application_recorded": false,
+        "quality_of_final_assessment_compared": false,
+        "analysts_independent_of_developers": false,
+        "reviewers_blind_to_system_labels": false,
+        "workflow_analyst_confound_removable": false,
+        "between_analyst_variance_estimable": false,
+        "reported_means_minutes": {
+          "manual": 44.69,
+          "machine": 6.13,
+          "reading": 4.63,
+          "verifying": 7.04,
+          "correcting": 2.41,
+          "completing": 4.77,
+          "total_analyst": 18.85,
+          "elapsed": 24.98,
+          "paired_saving": 25.84
+        }
+      },
+      "claim_support": {
+        "n_reports_assessed": 20,
+        "n_claims_rated": 240,
+        "n_pre_reconciliation_decisions": 480,
+        "rating_scale": [
+          "supported",
+          "partly_supported",
+          "not_supported",
+          "source_not_accessible"
+        ],
+        "ratings_independent_before_discussion": true,
+        "ceiling_eligible_categories_per_report": 4,
+        "n_ceiling_eligible_labels": 80,
+        "n_labelled_external_or_registry": 48,
+        "n_labelled_deck_only_or_none": 32,
+        "label_audit_directions": [
+          "external_or_registry_confirmed_by_cited_source",
+          "deck_only_or_none_could_have_been_corroborated"
+        ],
+        "material_issues_recorded": true,
+        "corrections_counted": true,
+        "correction_typology": [
+          "qualify_overstated_or_partly_supported_claims",
+          "remove_or_replace_unsupported_claims",
+          "add_omitted_material_issues",
+          "repair_inaccessible_or_incorrect_citations"
+        ],
+        "severity_of_corrections_rated": false,
+        "agreement_computed_on": "initial_ratings_only",
+        "kappa_variant": "unweighted_cohen_kappa",
+        "adjudication_by_author": true,
+        "quality_threshold_set_in_advance": false,
+        "reported_agreement": {
+          "raw": 0.929,
+          "kappa": 0.751
+        }
+      }
+    },
+    "rubric": {
+      "score_bands": [
+        {
+          "label": "exceptional_or_clearly_strong",
+          "min": 75,
+          "max": 100
+        },
+        {
+          "label": "credible_with_open_questions",
+          "min": 55,
+          "max": 74
+        },
+        {
+          "label": "weak",
+          "min": 35,
+          "max": 54
+        },
+        {
+          "label": "poor_or_incoherent",
+          "min": 0,
+          "max": 34
+        }
+      ],
+      "per_category_anchors": null,
+      "categories": {
+        "vision": {
+          "weight": 1.0,
+          "judged": "clarity and ambition of vision; whether mission follows from the problem",
+          "counts_as_corroboration": "judgement-based; rarely externally checkable",
+          "ceiling_eligible": false
+        },
+        "market": {
+          "weight": 1.5,
+          "judged": "problem severity and realism; market-size claims sanity-checked; pricing realism",
+          "counts_as_corroboration": "web source on market data, competitors or customers",
+          "ceiling_eligible": true
+        },
+        "financials_and_valuation": {
+          "weight": 1.5,
+          "judged": "credibility of revenue trajectory; valuation vs stage and traction; raise quality vs plan",
+          "counts_as_corroboration": "Companies House data, or public funding or press source",
+          "ceiling_eligible": true
+        },
+        "founders": {
+          "weight": 2.0,
+          "judged": "depth and relevance of expertise; red flags, from deck and web research",
+          "counts_as_corroboration": "founder web sources or Companies House officer records",
+          "ceiling_eligible": false
+        },
+        "traction": {
+          "weight": 1.5,
+          "judged": "real demand (revenue, pilots, signed customers, growth) vs vanity metrics",
+          "counts_as_corroboration": "customer, review or press sources, or registry filings",
+          "ceiling_eligible": true
+        },
+        "differentiation": {
+          "weight": 1.5,
+          "judged": "unique edge or moat; defensibility against alternatives",
+          "counts_as_corroboration": "web source on competitors or alternatives",
+          "ceiling_eligible": true
+        }
+      },
+      "scoring_instructions_in_force": [
+        "judge_against_what_is_normal_for_the_company_stage",
+        "use_the_full_range_of_the_scale",
+        "do_not_deduct_for_missing_corroboration",
+        "cite_a_numbered_source_index_per_category"
+      ]
+    },
+    "visualisation": {
+      "figure_1_pipeline_architecture": {
+        "paper_status": "text placeholder, not a rendered graphic",
+        "rendering_required": true,
+        "content_source": "Figure 1 schema text + §3 prose",
+        "panel_count": 4,
+        "panel_labels": [
+          "1. Ingestion & Context Enrichment",
+          "2. Deterministic Triage",
+          "3. Parallel Multi-Agent Evaluation",
+          "4. Governance & Human Decision"
+        ],
+        "layout": "fbox minipage over workflow schema",
+        "edge_style": "arrows with typed labels from edge_list_typed"
+      },
+      "figure_2_holding_period_vs_multiple": {
+        "paper_status": "text placeholder with values listed",
+        "rendering_required": true,
+        "chart_type": "bubble_scatter",
+        "x_axis": {
+          "label": "Mean holding period (years)",
+          "range": [
+            2,
+            6
+          ]
+        },
+        "y_axis": {
+          "label": "Aggregate multiple",
+          "range": [
+            0,
+            5
+          ]
+        },
+        "bubble_size_encoding": "proportional to capital invested",
+        "source_data": "Table 1 records",
+        "categories": [
+          {
+            "label": "Active breakout",
+            "n": 15,
+            "x": 5.5,
+            "y": 4.61
+          },
+          {
+            "label": "Fully exited (profitable)",
+            "n": 3,
+            "x": 2.15,
+            "y": 4.44
+          },
+          {
+            "label": "Active up-valued",
+            "n": 50,
+            "x": 4.06,
+            "y": 1.67
+          },
+          {
+            "label": "Active held at cost",
+            "n": 102,
+            "x": 1.94,
+            "y": 1.0
+          },
+          {
+            "label": "Fully exited (at cost)",
+            "n": 2,
+            "x": 1.8,
+            "y": 1.0
+          },
+          {
+            "label": "Active impaired",
+            "n": 14,
+            "x": 4.41,
+            "y": 0.54
+          },
+          {
+            "label": "Fully exited (loss)",
+            "n": 10,
+            "x": 4.64,
+            "y": 0.3
+          },
+          {
+            "label": "Written off",
+            "n": 47,
+            "x": 3.42,
+            "y": 0.0
+          }
+        ],
+        "x_range_check": "stated 2-6 years but one class sits at 1.94 and one at 1.80; axis must extend below 2 or the class points are clipped — flag rather than silently clip"
+      },
+      "tables": {
+        "rendered_tables": [
+          "Table 1 outcome classes",
+          "Table 2 concentration",
+          "Table 3 maturity cross-tab",
+          "Table 4 corroboration by class",
+          "Table 5 configurations",
+          "Table 6 paired differences",
+          "Table 7 score distribution",
+          "Table 8 guardrail effects",
+          "Table 9 timing",
+          "Table 10 support",
+          "Table 11 corrections",
+          "Table 12 settings",
+          "Table 13 categories",
+          "Table 14 validity checklist",
+          "Table 15 reviewer matrix"
+        ],
+        "table_style": "booktabs (toprule/midrule/bottomrule)",
+        "caption_is_load_bearing": true
+      }
+    },
+    "methodological_notes": {
+      "leakage_channels": {
+        "deck": {
+          "status": "controlled",
+          "detail": "pre-decision archive file, no later updates"
+        },
+        "companies_house": {
+          "status": "uncontrolled",
+          "detail": "current status/officers, no date filter, and no historical endpoint exists"
+        },
+        "web_search": {
+          "status": "uncontrolled",
+          "detail": "no date restriction in any run; ranking may reflect later attention"
+        },
+        "model_weights": {
+          "status": "uncontrolled",
+          "detail": "cutoff 2026-05-18 postdates most outcomes; memorisation neither inspectable nor maskable"
+        }
+      },
+      "disclosed_imperfections": {
+        "label_is_model_judgement": true,
+        "external_registry_labels_unconfirmed": "6 of 48 (12.5%)",
+        "deck_only_none_wrongly_capped": "7 of 32 (21.9%)",
+        "reports_needing_correction": "14 of 20 (70.0%)",
+        "material_issues_missed": 9,
+        "unsupported_statements_remaining": 2,
+        "at_cost_holdings_in_mature_set": 26,
+        "aggregate_multiple_is_mark_based": true
+      },
+      "identification_limits": {
+        "screening_skill_established": false,
+        "false_negatives_observable": false,
+        "individual_score_stability_known": false,
+        "generalisable_beyond_one_fund_one_model": false,
+        "prospective_evaluation_is_cleanest_remedy": true
+      },
+      "structural_consequences": {
+        "cap_creates_ties_not_spread": true,
+        "rho_invariant_to_increasing_transforms": true,
+        "score_is_binary_at_top": "separation concentrated between best and rest",
+        "middle_group_medians_near_identical": "impaired 65.0 vs written-off 65.2"
+      }
+    },
+    "integrity_assertions": {
+      "ceiling_never_raises_score": true,
+      "sceptic_never_raises_score": true,
+      "cap_is_idempotent": true,
+      "sceptic_operator_monotone_non_increasing": true,
+      "weight_sum_equals_9": true,
+      "prop31_bound_holds_at_zero_factual_corroboration": true,
+      "composite_bounded_0_100": true,
+      "auto_approval_path_absent": true,
+      "triage_store_contains_no_page_text": true,
+      "triage_store_contains_no_full_prompt": true,
+      "hash_chaining_absent": true,
+      "corroboration_only_expected_below_full_pipeline": true,
+      "bundle_hash_identity_between_scorer_and_sceptic": true,
+      "bundle_assembly_precedes_scoring_run_timestamp": true,
+      "batch_size_constraint_enforced": true,
+      "per_deck_query_budget_within_cap": true,
+      "retained_characters_equals_min_raw_4000": true,
+      "deck_id_resolvable_in_all_evidence_frames": true,
+      "report_id_resolvable_to_deck_and_application": true,
+      "claim_totals_reconcile_to_240": true,
+      "label_audit_totals_reconcile_to_48_and_32": true,
+      "correction_typology_reconciles_to_29": true
+    },
+    "unspecified_parameters_disclosure": {
+      "prompt_wording_all_calls": "[UNSPECIFIED] §7",
+      "stage_pass_mark_values": "[UNSPECIFIED] §3.5",
+      "stage_criteria_weights": "[UNSPECIFIED] §3.5",
+      "auto_reject_threshold": "[UNSPECIFIED] §4",
+      "ordinal_levels_L_stage": "[UNSPECIFIED] §3.6",
+      "ordinal_levels_L_revenue_band": "[UNSPECIFIED] §3.6",
+      "sector_taxonomy": "[UNSPECIFIED] §5.1",
+      "tokenisation_rules_for_jaccard": "[UNSPECIFIED] §3.6",
+      "query_string_wording": "[UNSPECIFIED] §3.1",
+      "stage_keyword_lists": "[UNSPECIFIED] §3.2 (illustrative terms only)",
+      "token_budget_allocation": "[UNSPECIFIED] §3.4",
+      "pypdf_version": "[UNSPECIFIED] §3.1",
+      "ddgs_version": "[UNSPECIFIED] §3.1",
+      "crawl4ai_version": "[UNSPECIFIED] §3.1",
+      "retry_backoff_policy": "[UNSPECIFIED] §3.4",
+      "deck_version_selection_rule": "[UNSPECIFIED] §5.3",
+      "mark_as_of_date": "[UNSPECIFIED] §5.1",
+      "share_class_breakdown": "[UNSPECIFIED] §5.1",
+      "dividend_and_non_exit_returns_treatment": "[UNSPECIFIED] §5.1",
+      "class_boundary_rounding_convention": "[UNSPECIFIED] §5.1",
+      "exit_flag_vs_all_shares_exited_precedence": "[SPEC-IMPLIED] §5.1 — all_shares_exited is the operative classifier input",
+      "auc_2_comparator": "[SPEC] §5.5 — complement of the >2x group",
+      "auc_tie_handling": "[UNSPECIFIED] §5.5",
+      "spearman_tie_method": "[UNSPECIFIED] §5.5",
+      "bootstrap_seed_or_stream": "[UNSPECIFIED] §5.5",
+      "lr_regularisation_and_solver": "[UNSPECIFIED] §5.4",
+      "lr_fitted_coefficients": "[UNSPECIFIED] §5.4 (not printed)",
+      "per_application_timings": "[UNSPECIFIED] Table 9 means only",
+      "per_claim_rating_records_published": "[UNSPECIFIED] App. D matrix only",
+      "segmentation_rule_formalisation": "[UNSPECIFIED] §5.6",
+      "material_issue_source_urls": "[UNSPECIFIED] §6.4",
+      "correction_severity_ratings": "[SPEC] §6.4 — explicitly not rated",
+      "inference_cost_per_application": "[UNSPECIFIED] App. C",
+      "run_to_run_variance_estimate": "[UNSPECIFIED] §7",
+      "scan_page_failure_mode": "[SPEC-IMPLIED] §3.1 — paper silent; revised to flag_and_route_to_analyst",
+      "max_scan_density_for_automatic_scoring": "[UNSPECIFIED] §3.1 — reconstructed threshold of 0.20",
+      "analyst_interruption_handling": "[UNSPECIFIED] §5.6",
+      "analyst_seniority": "[UNSPECIFIED] §5.6",
+      "api_credentials": "[NOT_DISCLOSED] — the paper contains none"
+    },
+    "verification_targets": {
+      "N_retained": {
+        "target": 243,
+        "tolerance": 0
+      },
+      "N_mature": {
+        "target": 142,
+        "tolerance": 0
+      },
+      "write_offs_mature": {
+        "target": 43,
+        "tolerance": 0
+      },
+      "above_2x_mature": {
+        "target": 22,
+        "tolerance": 0
+      },
+      "aggregate_multiple": {
+        "target": 1.53,
+        "tolerance": 0.005
+      },
+      "total_value_gbp_m": {
+        "target": 417.22,
+        "tolerance": 0.02
+      },
+      "capital_invested_gbp_m": {
+        "target": 272.5,
+        "tolerance": 0.01
+      },
+      "realised_proceeds_gbp_m": {
+        "target": 46.4,
+        "tolerance": 0.05
+      },
+      "unrealised_value_gbp_m": {
+        "target": 370.8,
+        "tolerance": 0.05
+      },
+      "gini_non_zero": {
+        "target": 0.77,
+        "tolerance": 0.02
+      },
+      "gini_all": {
+        "target": 0.81,
+        "tolerance": 0.02
+      },
+      "top_10_share": {
+        "target": 0.506,
+        "tolerance": 0.01
+      },
+      "top_49_share": {
+        "target": 0.865,
+        "tolerance": 0.01
+      },
+      "prop31_early": {
+        "target": 85.33,
+        "tolerance": 0.05
+      },
+      "prop31_unknown": {
+        "target": 80.0,
+        "tolerance": 0.05
+      },
+      "prop31_growth": {
+        "target": 73.33,
+        "tolerance": 0.05
+      },
+      "vintage_auc_all_243": {
+        "target": 0.72,
+        "tolerance": 0.03
+      },
+      "vintage_auc_mature_142": {
+        "target": 0.45,
+        "tolerance": 0.03
+      },
+      "rho_full": {
+        "target": 0.451,
+        "tolerance": 0.03
+      },
+      "rho_unconstrained": {
+        "target": 0.381,
+        "tolerance": 0.03
+      },
+      "rho_ceiling_only": {
+        "target": 0.384,
+        "tolerance": 0.03
+      },
+      "rho_sceptic_only": {
+        "target": 0.435,
+        "tolerance": 0.03
+      },
+      "rho_corroboration_only": {
+        "target": 0.216,
+        "tolerance": 0.03
+      },
+      "rho_structured_field_lr": {
+        "target": 0.27,
+        "tolerance": 0.05
+      },
+      "rho_initial_cheque": {
+        "target": 0.03,
+        "tolerance": 0.05
+      },
+      "rho_vintage_only": {
+        "target": -0.01,
+        "tolerance": 0.05
+      },
+      "auc0_full": {
+        "target": 0.709,
+        "tolerance": 0.03
+      },
+      "auc2_full": {
+        "target": 0.791,
+        "tolerance": 0.03
+      },
+      "paired_delta_rho_full_unconstrained": {
+        "target": 0.07,
+        "ci_95": [
+          0.035,
+          0.105
+        ],
+        "tolerance": 0.02
+      },
+      "paired_delta_rho_full_ceiling": {
+        "target": 0.067,
+        "ci_95": [
+          0.034,
+          0.103
+        ],
+        "tolerance": 0.02
+      },
+      "paired_delta_rho_full_sceptic": {
+        "target": 0.016,
+        "ci_95": [
+          -0.006,
+          0.04
+        ],
+        "tolerance": 0.02
+      },
+      "paired_delta_rho_full_corroboration": {
+        "target": 0.235,
+        "ci_95": [
+          0.037,
+          0.429
+        ],
+        "tolerance": 0.05
+      },
+      "guardrail_ceiling_affected": {
+        "target": 69,
+        "tolerance": 2
+      },
+      "guardrail_ceiling_mean_reduction_points": {
+        "target": 1.23,
+        "tolerance": 0.2
+      },
+      "guardrail_sceptic_affected": {
+        "target": 135,
+        "tolerance": 3
+      },
+      "guardrail_sceptic_mean_reduction_points": {
+        "target": 2.99,
+        "tolerance": 0.2
+      },
+      "guardrail_increases_total": {
+        "target": 0,
+        "tolerance": 0
+      },
+      "corroboration_rate_overall": {
+        "target": 0.458,
+        "tolerance": 0.02
+      },
+      "corroboration_rate_2x_plus": {
+        "target": 0.636,
+        "tolerance": 0.03
+      },
+      "corroboration_rate_write_off": {
+        "target": 0.378,
+        "tolerance": 0.03
+      },
+      "kruskal_wallis_H": {
+        "target": 10.65,
+        "tolerance": 0.5
+      },
+      "kruskal_wallis_p": {
+        "target": 0.031,
+        "tolerance": 0.01
+      },
+      "manual_minutes": {
+        "target": 44.69,
+        "tolerance": 1.0
+      },
+      "machine_minutes": {
+        "target": 6.13,
+        "tolerance": 0.3
+      },
+      "total_analyst_minutes": {
+        "target": 18.85,
+        "tolerance": 0.5
+      },
+      "paired_saving_minutes": {
+        "target": 25.84,
+        "tolerance": 1.0
+      },
+      "saving_percent": {
+        "target": 0.578,
+        "tolerance": 0.02
+      },
+      "verification_and_correction_share": {
+        "target": 0.501,
+        "tolerance": 0.03
+      },
+      "claims_total": {
+        "target": 240,
+        "tolerance": 0
+      },
+      "claims_fully_supported_pct": {
+        "target": 0.842,
+        "tolerance": 0.02
+      },
+      "claims_partly_supported_pct": {
+        "target": 0.092,
+        "tolerance": 0.02
+      },
+      "claims_not_supported_pct": {
+        "target": 0.042,
+        "tolerance": 0.015
+      },
+      "claims_inaccessible_pct": {
+        "target": 0.025,
+        "tolerance": 0.015
+      },
+      "reports_needing_correction_pct": {
+        "target": 0.7,
+        "tolerance": 0.1
+      },
+      "corrections_total": {
+        "target": 29,
+        "tolerance": 5
+      },
+      "corrections_by_type": {
+        "target": {
+          "qualify": 12,
+          "remove": 8,
+          "add": 6,
+          "repair": 3
+        },
+        "tolerance": 3
+      },
+      "kappa": {
+        "target": 0.751,
+        "tolerance": 0.05
+      },
+      "raw_agreement": {
+        "target": 0.929,
+        "tolerance": 0.02
+      },
+      "label_audit_external_registry_confirmed": {
+        "target": 42,
+        "tolerance": 3
+      },
+      "label_audit_false_exemptions": {
+        "target": 6,
+        "tolerance": 2
+      },
+      "label_audit_deck_only_missed": {
+        "target": 7,
+        "tolerance": 2
+      },
+      "material_issues_missed": {
+        "target": 9,
+        "tolerance": 3
+      },
+      "unsupported_remaining_after_correction": {
+        "target": 2,
+        "tolerance": 2
+      },
+      "hanley_mcneil_se_half_width": {
+        "target": 0.1,
+        "tolerance": 0.02
+      }
+    }
+  }
+}

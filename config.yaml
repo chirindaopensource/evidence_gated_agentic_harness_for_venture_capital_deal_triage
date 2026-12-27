@@ -1,0 +1,1312 @@
+# ============================================================================#
+#
+#  DealsFlow: An Evidence-Gated Agentic Harness for Venture Capital Deal Triage
+#  Study Configuration
+#
+#  This file holds every study parameter that the top-level orchestrator
+#  run_task_27 consumes, for the reconstruction of "DealsFlow: An Evidence-Gated
+#  Agentic Harness for Venture Capital Deal Triage" by Ming Ze Tang, David
+#  Cutting, Boyd Carson and Vasiliki Carson (2026). It is a leaf-for-leaf
+#  conversion of the project's STUDY_CONFIG dictionary.
+#
+#  Configuration Blocks:
+#  • Study identity, provenance and claim scope
+#  • Language model identity, credentials, sampling and prompt templates
+#  • Deck ingestion, evidence bundling and token budget
+#  • Query templates, search, crawling and the company registry
+#  • Corroboration labels, stage tiers, ceilings, weights and sceptic rule
+#  • Pipeline structure, gating, governance and baseline training
+#  • Memory components that the paper describes but does not evaluate
+#  • Portfolio data set, outcome classes and the mature evaluation set
+#  • Configurations, baselines and bootstrap inference
+#  • Analyst timing study and claim-support study
+#  • Scoring rubric, plot settings and methodological notes
+#  • Integrity assertions, undisclosed parameters and verification targets
+#
+#  Conventions:
+#  • null stands for Python None, and Python tuples are written as lists
+#  • verification_targets and the reported figures are the paper's published
+#    results. They are comparison targets, not results of this code
+#  • No credential is stored here: only the names of the environment variables
+#    that hold them
+#  • Comment tags give the source of a value: [SPEC] printed in the paper,
+#    [SPEC-IMPLIED] follows from it by arithmetic, [RECON] reconstructed,
+#    [UNSPECIFIED] withheld by the paper, [AMBIGUOUS] more than one reading,
+#    [NOT_DISCLOSED] deliberately absent, [REVISED] added by this project
+#
+#  Paper Reference:
+#  Tang, M. Z., Cutting, D., Carson, B., & Carson, V. (2026). DealsFlow: An
+#  Evidence-Gated Agentic Harness for Venture Capital Deal Triage. arXiv
+#  preprint arXiv:2610.32380.
+#  https://arxiv.org/abs/2610.32380
+#
+#  Author: CS Chirinda
+#  License: MIT
+#  Version: 1.0.0
+#
+# ============================================================================#
+
+# --------------------------------------------------------------------------
+# 1. STUDY IDENTITY, PROVENANCE AND CLAIM SCOPE
+# --------------------------------------------------------------------------
+meta:
+  paper_title: "DealsFlow: An Evidence-Gated Agentic Harness for Venture Capital Deal Triage"  # [SPEC] title
+  authors: ["Ming Ze Tang", "David Cutting", "Boyd Carson", "Vasiliki Carson"]  # [SPEC] front matter
+  institutions: ["Queen's University Belfast", "Sapphire Capital Partners"]  # [SPEC] front matter
+  funding_context: "KTP (Innovate UK)"  # [SPEC] Acknowledgements
+  codebase_ownership: "jointly QUB and Sapphire Capital Partners"  # [SPEC]
+  valuation_date: "2026-07-08"  # [SPEC] §5.1
+  currency: "GBP"  # [SPEC] §5.1
+  scheme_scope: ["SEIS", "EIS"]  # [SPEC] §1; §5.1
+  data_released: false  # [SPEC] §7
+  code_released: false  # [SPEC] §7
+  prompts_released: false  # [SPEC] §7
+  claimed_scope:
+    - "pattern implementable in a production setting"  # [SPEC] §1
+    - "guardrails behave as designed; neither raised a score"  # [SPEC] §1; Table 8
+    - "on 142 mature deals rank-correlated with total-value multiple, modest margin over unconstrained LLM"  # [SPEC] §1
+  explicit_non_claims:
+    - "better screening of incoming deals than analysts"  # [SPEC] §7
+    - "survival of improvement without hindsight in evidence"  # [SPEC] §7
+    - "lower-only rule matters beyond any second review"  # [SPEC] §7
+    - "stability of scores across repeated runs"  # [SPEC] §7
+    - "false negatives observable"  # [SPEC] §7
+    - "generalisable beyond one fund, one model"  # [SPEC] §7
+  compliance_claimed: false  # [SPEC] §4
+  reproduction_scope: "reconstruction_of_design_not_of_reported_values"  # [SPEC] §7 posture
+
+# --------------------------------------------------------------------------
+# 2. LLM CONFIGURATION
+# --------------------------------------------------------------------------
+llm:
+  identity:
+    scoring_model_name: "GPT-6 Luna"  # [SPEC] App. A
+    scoring_model_id: "gpt-6-luna"  # [SPEC] App. A
+    access_path: "Microsoft Azure"  # [SPEC] App. A; Ethics
+    azure_region: "EU"  # [SPEC] Ethics
+    model_documentation_ref_key: "openai2026"  # [SPEC] bibliography
+    model_documentation_url: "https://developers.openai.com/api/docs/models/gpt-6-luna"  # [SPEC] bibliography
+    knowledge_cutoff: "2026-05-18"  # [SPEC] §5.3; App. A
+    cutoff_postdates_most_outcomes: true  # [SPEC] §5.3
+    cutoff_leakage_classification: "residual_uncontrolled"  # [SPEC] §5.3; §7
+  credentials:
+    api_key: null  # [NOT_DISCLOSED]
+    api_key_environment_variable: "AZURE_OPENAI_KEY"  # [RECON]
+    endpoint_url: null  # [NOT_DISCLOSED]
+    endpoint_environment_variable: "AZURE_OPENAI_ENDPOINT"  # [RECON]
+    deployment_name: null  # [NOT_DISCLOSED]
+    credential_embedded_in_audit_record: false  # [SPEC] §4
+  sampling:
+    temperature: 0.1  # [SPEC] App. A
+    temperature_applies_to_every_call: true  # [SPEC] App. A
+    fixed_seed: null  # [SPEC] §3.4
+    other_sampling_and_reasoning_settings: "Azure defaults"  # [SPEC] App. A
+    determinism_claimed: false  # [SPEC] §3.4
+    run_to_run_variance_measured: false  # [SPEC] §7
+    runs_per_deal_per_configuration: 1  # [SPEC] Table 5 caption
+    # [UNSPECIFIED IN MANUSCRIPT: Azure defaults; server-side numerics vary with batching, and
+    # the paper does not pin the batch size. A reconstruction that fixes the batch size could
+    # reduce variance but would still not achieve reproducibility, and would obscure the
+    # paper's own claim that "hosted inference is not reproducible even at temperature zero".]
+    batch_size_at_inference: null
+  data_protection_at_inference_boundary:
+    prompts_used_for_training: false  # [SPEC] Ethics
+    outputs_shared_across_customers: false  # [SPEC] Ethics
+    abuse_monitoring_retention_days: 30  # [SPEC] Ethics
+    retention_exemption_may_apply: true  # [SPEC] Ethics
+  second_call_sceptic:
+    sceptic_model: "same model as scoring"  # [SPEC] §3.3
+    sceptic_evaluation_path: "same evaluation path"  # [SPEC] §3.3
+    sceptic_call_ordinal: 2  # [SPEC] §3.3
+    sceptic_direction_constraint: "lower_only"  # [SPEC] §3.3
+    sceptic_max_reduction_per_category: 20  # [SPEC] Eq. (3); App. A
+    sceptic_receives: ["post_ceiling_score", "cited_evidence"]  # [SPEC] §3.3
+    direction_constraint_enforced_in: "code"  # [SPEC] §3.3
+    # [REVISED: X2 — the scorer and sceptic must receive byte-identical bundle_hash; without
+    # the assertion, a change of evidence context would confound the ablation with a change of
+    # information.] §3.3
+    bundle_hash_identity_assertion: true
+  prompt_templates:
+    fidelity:
+      content: "[SPEC] §3.1–§3.3 + App. B"
+      wording: "[RECON] — the paper withholds prompts (§7)"
+    profiling:
+      output_fields:
+        - "company_name"
+        - "sector"
+        - "stage"  # [SPEC] §3.1
+        - "capital_ask"
+        - "revenue_band"
+        - "geography"
+        - "founders"
+      founders_substructure: {name: "str", role: "str"}  # [SPEC] §3.1
+      template: |
+        You extract a structured company profile from a venture-capital pitch deck.
+
+        Return a single JSON object with exactly these fields and no others:
+          company_name, sector, stage, capital_ask, revenue_band,
+          geography, founders (a list of objects with fields name and role)
+
+        Rules:
+          - Report only what the deck states. Do not infer missing values.
+          - If a field is absent, set it to null.
+          - For stage, quote the deck's own wording verbatim.
+          - For founders, preserve the order in which they appear.
+      delimiter_wrapping_applied: true  # [SPEC] §4
+      pattern_stripping_applied: true  # [SPEC] §4
+      json_mode_enforced: true  # [SPEC-IMPLIED] §3.1
+    scoring:
+      template: |
+        You are scoring an early-stage investment application.
+
+        You are given (a) the deck text and (b) an indexed evidence bundle. Every retrieved page carries a numbered source index. Cite the index, never the URL.
+
+        Score each of six categories from 0 to 100 against ONE shared band set applied identically to all six categories:
+          75-100  exceptional or clearly strong
+          55-74   credible with open questions
+          35-54   weak
+          0-34    poor or incoherent
+
+        Categories: vision, market, financials_and_valuation, founders,
+        traction, differentiation.
+
+        Rules:
+          - Judge against what is normal for the company's stage.
+          - Use the full range of the scale.
+          - Do NOT deduct for missing corroboration. A separate code step
+            caps uncorroborated factual categories; deducting here would
+            double-penalise the same deficiency.
+          - For each category return: score, one-line justification,
+            support label in {external, registry, deck_only, none},
+            and cited source index (or null where none applies).
+      delimiter_wrapping_applied: true  # [SPEC] §4
+      pattern_stripping_applied: true  # [SPEC] §4
+      composite_forbidden_in_output: true  # [SPEC] §3.2 model never restates arithmetic
+    sceptic:
+      template: |
+        You are a sceptical second reviewer.
+
+        You are given, for each category, the current score and the evidence cited in support of it.
+
+        Return a proposed revised score for each category. You may propose a lower score. Any proposal to raise a score will be discarded by code without further review.
+
+        Rules:
+          - Adjust a score ONLY where you can name a specific contradiction or implausibility in the cited evidence.
+          - Do NOT adjust merely because corroboration is missing; that is handled separately and a second deduction would double-penalise.
+          - State the named contradiction alongside each proposed revision.
+      delimiter_wrapping_applied: true  # [SPEC] §4
+      pattern_stripping_applied: true  # [SPEC] §4
+    reflection:
+      template: |
+        You are given one logged investment outcome and the prior screen for that deal.
+
+        Propose at most one generalisable lesson that would change how a similar application is screened in future.
+
+        Rules:
+          - State the lesson as a falsifiable hypothesis.
+          - Cite the specific logged outcome that supports it.
+          - Do not propose changes to category weights or ceiling values.
+          - If the single outcome does not support a generalisable lesson, return no lesson.
+    absent_prompt_text:
+      profile_prompt_text: "[UNSPECIFIED] §7"
+      scoring_prompt_text: "[UNSPECIFIED] §7"
+      sceptic_prompt_text: "[UNSPECIFIED] §7"
+      corroboration_prompt_text: "[UNSPECIFIED] §7"
+
+# --------------------------------------------------------------------------
+# 3. PREPROCESSING (INGESTION AND EXTRACTION)
+# --------------------------------------------------------------------------
+preprocessing:
+  ingestion:
+    max_decks_per_batch: 10  # [SPEC] §3.1
+    batch_constraint_enforced_at: "ingestion_boundary"  # [SPEC] §3.1
+    pdf_text_extractor: "pypdf"  # [SPEC] §3.1
+    # [UNSPECIFIED IN MANUSCRIPT: reproducibility requires pinning; the paper names the
+    # library but not the version. 3.17.4 is chosen as a stable pre-4.x release with
+    # deterministic character output on standard PDFs.]
+    pinned_pypdf_version: "3.17.4"
+    ocr_enabled: false  # [SPEC-IMPLIED] §3.1
+    layout_analysis_enabled: false  # [SPEC-IMPLIED] §3.1
+    visual_content_admitted_to_context: false  # [SPEC-IMPLIED] §3.1
+    deck_provenance_requirement: "pre_decision_archive_copy"  # [SPEC] §5.3
+    later_investor_updates_admitted: false  # [SPEC] §5.3
+    # [REVISED: I2 — the original config set this to "silent_empty_string";
+    # this converted a technical extraction failure into substantive absence
+    # of content for the scoring model. The revised behaviour routes such
+    # decks to an analyst rather than scoring them, which is the correct
+    # reconstruction choice for a study whose textual substrate is load-bearing.]
+    scanned_page_failure_mode: "flag_and_route_to_analyst"
+    # [UNSPECIFIED IN MANUSCRIPT: the paper says nothing about scan pages; a 20% scanned-page
+    # density is the point at which the extractable text is materially incomplete. A deck
+    # exceeding this threshold is excluded from the primary set and reported in the
+    # limitations rather than silently scored.]
+    max_scan_density_for_automatic_scoring: 0.2
+    reading_order_guaranteed: false  # [SPEC-IMPLIED] §3.1
+  structured_profile_construction:
+    profile_output_fields:
+      - "company_name"
+      - "sector"
+      - "stage"  # [SPEC] §3.1
+      - "capital_ask"
+      - "revenue_band"
+      - "geography"
+      - "founders"
+    profile_produced_by: "single_llm_pass"  # [SPEC] §3.1
+    profile_is_first_dimensionality_reduction: true  # [SPEC-IMPLIED]
+  evidence_bundling_and_freeze:
+    dependencies_declared_before_generation: true  # [SPEC] §3.4
+    model_selects_tools_during_generation: false  # [SPEC] §3.4
+    single_generation_call_over_frozen_context: true  # [SPEC] §3.4
+    numbered_source_index_per_page: true  # [SPEC] §3.1
+    source_index_start_for_web_pages: 2  # [RECON] index 1 reserved
+    source_list_persisted_fields: ["title", "url"]  # [SPEC] §3.4; §4
+    freeze_barrier_precedes_generation: true  # [SPEC] §3.4
+    evidence_identical_across_screens_guaranteed: false  # [SPEC] §3.4
+    token_budget_allocation_per_deal:
+      # [UNSPECIFIED IN MANUSCRIPT: the paper fixes a ≤20-page envelope and a 4,000-char/page
+      # bound but not the split between registry, web and deck. A 5% registry allocation covers
+      # the payload (status, incorporation, charges, active officers) in full for any plausible
+      # company.]
+      registry: 0.05
+      # [UNSPECIFIED IN MANUSCRIPT: 60% allocated evenly across ≤20 crawled pages gives ~3% per
+      # page of a 40k-token budget, which is ~1.2k tokens per page — more than enough to cover
+      # the 4,000-char truncation at ~3.5 chars/token.]
+      crawled_web: 0.6
+      # [UNSPECIFIED IN MANUSCRIPT: 35% for deck passages; the ≤20-page, ≤4,000-char cap on the
+      # deck is the binding constraint for most submissions.]
+      deck_passages: 0.35
+      # [REVISED: A1-adjacent — differential truncation across deals would be an uncontrolled
+      # source of score variation.]
+      rule_is_uniform_across_deals: true
+
+# --------------------------------------------------------------------------
+# 4. RETRIEVAL (QUERY TEMPLATE, EXECUTION, REGISTRY)
+# --------------------------------------------------------------------------
+retrieval:
+  query_template:
+    max_web_queries_per_deck: 10  # [SPEC] App. A
+    hard_cap_web_queries: 12  # [SPEC] App. A
+    max_founders_queried: 3  # [SPEC] §3.1
+    extra_query_per_stated_role: 1  # [SPEC] §3.1
+    n_company_queries: 3  # [SPEC] §3.1
+    company_query_subkinds: ["news_and_funding", "competitors", "customers_and_traction"]  # [SPEC] §3.1
+    n_market_queries: 1  # [SPEC] §3.1
+    market_query_condition: "sector_was_extracted"  # [SPEC] §3.1
+    template_budget_binding_case: 10  # [SPEC-IMPLIED] 3+3+3+1
+    query_wording_fixed_by_template: true  # [SPEC] §3.4
+    query_wording_frozen_before_any_run: true  # [REVISED: D3 — a re-run under "improved" founder queries is not a re-analysis.]
+    query_wording_text:  # [RECON]:
+      # [UNSPECIFIED IN MANUSCRIPT: the paper names the topic but not the wording; this captures
+      # the funding-relevant footprint for a founder-name search.]
+      founder_name: "{founder_name} {company_name}"
+      # [UNSPECIFIED IN MANUSCRIPT: adds role disambiguator, matching §3.1's "second where a
+      # role is stated".]
+      founder_role: "{founder_name} {role} {company_name}"
+      # [UNSPECIFIED IN MANUSCRIPT: §3.1 names "news and funding"; the OR-joined alternatives
+      # are the natural reading of that topic.]
+      news_and_funding: "{company_name} funding round OR announcement OR raise"
+      competitors: "{company_name} competitors OR alternatives"  # [UNSPECIFIED IN MANUSCRIPT: §3.1 names "competitors".]
+      # [UNSPECIFIED IN MANUSCRIPT: §3.1 names "customers and traction"; reviews are included
+      # because the paper lists them as a corroboration source (§3.1).]
+      customers_and_traction: "{company_name} customers OR clients OR traction OR reviews"
+      sector_market_size: "{sector_canonical} market size {geography}"  # [UNSPECIFIED IN MANUSCRIPT: §3.1 names "sector" as the input to the market query.]
+    # [REVISED: D4 — duplicate URLs are retained as cross-references to the same source_index
+    # rather than re-indexed, avoiding double-weighting.]
+    dedupe_rule: "dedupe_by_canonical_url"
+  search_execution:
+    search_library: "ddgs"  # [SPEC] §3.1; App. A
+    # [UNSPECIFIED IN MANUSCRIPT: pin the version to a stable release; the paper does not name
+    # one.]
+    pinned_ddgs_version: "9.0.0"
+    backend_rotation_enabled: true  # [SPEC] §3.1
+    results_per_query: 5  # [SPEC] §3.1
+    pages_crawled_per_query: 2  # [SPEC] §3.1
+    crawler: "crawl4ai"  # [SPEC] §3.1
+    pinned_crawl4ai_version: "0.3.7"  # [UNSPECIFIED IN MANUSCRIPT: pin the version; the paper does not name one.]
+    char_cap_per_page: 4000  # [SPEC] §3.1
+    truncation_rule: "first_4000_chars"  # [RECON] §3.1 gives cap
+    result_cache_ttl_hours: 24  # [SPEC] §3.4
+    date_filter_on_search: null  # [SPEC] App. A
+    date_filter_applied_in_any_run: false  # [SPEC] §5.3; App. A
+    retry_policy:  # [UNSPECIFIED IN MANUSCRIPT:
+      # the paper says retrieval is degraded rather than substituted on
+      # failure; the exact policy is not specified. The reconstruction
+      # adopts bounded exponential backoff with degradation-awareness:
+      # on persistent failure, the query returns FEWER results rather
+      # than substituting different sources.
+      max_attempts: 3
+      base_delay_seconds: 2.0
+      max_delay_seconds: 30.0
+      on_persistent_failure: "degrade_coverage_no_substitution"
+    crawl_retry_policy:
+      max_attempts: 2
+      base_delay_seconds: 3.0
+      on_persistent_failure: "record_http_status_no_substitution"
+  registry_channel:
+    registry_provider: "Companies House"  # [SPEC] §3.1
+    registry_endpoint: "https://developer.company-information.service.gov.uk/"  # [SPEC] bibliography
+    registry_fields_passed_to_model: ["status", "incorporation_date", "charge_counts", "active_officers"]  # [SPEC] §3.1; §5.3
+    registry_date_filter_applied: false  # [SPEC] §5.3
+    # [REVISED: C3 — the Public Data API does not expose a historical-status endpoint; the
+    # channel is uncontrolled by construction, not by choice.]
+    registry_date_filter_capability: false
+    registry_leakage_classification: "residual_uncontrolled"  # [SPEC] §5.3
+    # [SPEC-IMPLIED] §3.1
+    registry_fields_deliberately_excluded:
+      - "filing_history"
+      - "accounts"
+      - "persons_with_significant_control"
+      - "insolvency"
+      - "prior_names"
+  derived_evidence_budgets:
+    max_search_results_total: 50  # [SPEC-IMPLIED] 10x5
+    max_pages_crawled_total: 20  # [SPEC-IMPLIED] 10x2
+    max_web_characters_total: 80000  # [SPEC-IMPLIED] 20x4000
+
+# --------------------------------------------------------------------------
+# 5. SCORING PIPELINE
+# --------------------------------------------------------------------------
+scoring_pipeline:
+  corroboration:
+    labels: ["external", "registry", "deck_only", "none"]  # [SPEC] §3.1
+    label_granularity: "per_category"  # [SPEC] §3.1
+    corroborated_labels: ["external", "registry"]  # [SPEC] §3.1
+    fail_closed: true  # [SPEC] §3.1
+    k_i_rule: "k_i = 1 iff label in {external, registry}"  # [SPEC] §3.2
+    label_is_model_judgement_not_code_match: true  # [SPEC] §3.1
+    n_factual_categories: 4  # [SPEC] §3.2
+    n_total_categories: 6  # [SPEC] §3.2
+  stage_tier:
+    stage_tier_domain: ["early", "unknown", "growth"]  # [SPEC] §3.2
+    stage_assignment_method: "keyword_match_on_deck_reported_stage"  # [SPEC] §3.2
+    stage_match_precedence: ["growth_first", "early_second"]  # [SPEC] §3.2
+    # [UNSPECIFIED IN MANUSCRIPT: "Series A" is the paper's example; the fuller list is a
+    # natural reconstruction — the ordered precedence is what matters (growth tested before
+    # early), not the exact list.]
+    growth_terms:
+      - "Series A"
+      - "Series B"
+      - "Series C"  # [SPEC] example
+      - "growth round"
+      - "growth stage"
+    # [UNSPECIFIED IN MANUSCRIPT: "seed" and "pre-revenue" are the paper's examples.]
+    early_terms:
+      - "pre-seed"
+      - "preseed"
+      - "seed"
+      - "angel"  # [SPEC] examples
+      - "pre-revenue"
+      - "pre-revenue stage"
+      - "friends and family"
+    missing_or_unrecognised_stage_tier: "unknown"  # [SPEC] §3.2
+    stage_field_source: "deck_reported_stage"  # [SPEC] §3.2
+    stage_field_must_not_be_confused_with: "export stage_at_entry"  # [SPEC] §5.1 vs §3.2
+  ceiling:
+    ceiling_by_tier: {early: 78, unknown: 70, growth: 60}  # [SPEC] §3.2
+    ceiling_is_cap_not_multiplier: true  # [SPEC] §3.2
+    ceiling_applied_to: "factual_categories_only"  # [SPEC] §3.2
+    ceiling_applied_in: "code"  # [SPEC] §3.2
+    ceiling_value_tuning: "none_on_eval_portfolio"  # [SPEC] §3.2
+    ceiling_eligible_categories: ["market", "financials_and_valuation", "traction", "differentiation"]  # [SPEC] §3.2
+    ceiling_exempt_categories: ["vision", "founders"]  # [SPEC] §3.2
+    prop31_bound_early: 85.33  # [SPEC] Prop. 3.1
+    prop31_bound_unknown: 80.0  # [SPEC] Prop. 3.1
+    prop31_bound_growth: 73.33  # [SPEC] Prop. 3.1
+    prop31_factual_weight_sum: 6.0  # [SPEC-IMPLIED] 1.5x4
+    prop31_exempt_weight_max_total: 300  # [SPEC-IMPLIED] 1x100 + 2x100
+    prop31_is_arithmetic_not_finding: true  # [SPEC] §3.2
+    runtime_assertion_required: true  # [SPEC] §3.2
+  composite:
+    # [SPEC] §3.2
+    category_weights:
+      vision: 1.0
+      market: 1.5
+      financials_and_valuation: 1.5
+      founders: 2.0
+      traction: 1.5
+      differentiation: 1.5
+    weight_sum: 9.0  # [SPEC] Eq. (1)
+    composite_form: "weighted_mean_of_effective_scores"  # [SPEC] Eq. (1)
+    score_domain: [0, 100]  # [SPEC] §3.2
+    composite_range: [0, 100]  # [SPEC-IMPLIED]
+    weights_agreed_with: "fund investment committee"  # [SPEC] §3.2
+    weights_tuned_on_eval_portfolio: false  # [SPEC] §3.2
+    weights_changed_since_first_commit: false  # [SPEC] §3.2
+    weights_rationale_ref_key: "gompers2020"  # [SPEC] §3.2
+    # [UNSPECIFIED IN MANUSCRIPT: the paper reports 2dp for composites in Tables 5, 7, 8;
+    # intermediate arithmetic is unrounded. Rounding at output only ensures the reported
+    # values are the arithmetic result, not a presentation artefact.]
+    rounding_policy: "round_half_up_to_2dp_at_output_only"
+    arithmetic_in_code_only: true  # [SPEC] §3.2
+  sceptic:
+    revision_operator: "max(s_tilde_i - 20, min(s_tilde_i, s_sceptic_i))"  # [SPEC] Eq. (3)
+    max_reduction_points_per_category: 20  # [SPEC] §3.3
+    monotone_non_increasing: true  # [SPEC] §3.3
+    increases_representable: false  # [SPEC-IMPLIED]
+    apply_to: "post_ceiling_scores"  # [SPEC] §3.3
+    recompute_composite_after: true  # [SPEC] §3.3
+    may_adjust_for_missing_corroboration: false  # [SPEC] §3.3
+    may_adjust_only_on: "named_contradiction_or_implausibility"  # [SPEC] §3.3
+    double_penalisation_prevented_in: "prompt_and_code"  # [SPEC] §3.3
+
+# --------------------------------------------------------------------------
+# 6. ARCHITECTURE
+# --------------------------------------------------------------------------
+architecture:
+  pipeline_dag:
+    # [SPEC] Figure 1
+    stages:
+      - "1_ingestion_and_context_enrichment"
+      - "2_deterministic_triage"
+      - "3_parallel_multi_agent_evaluation"
+      - "4_governance_and_human_decision"
+    figure_is_placeholder_not_rendered: true  # [SPEC] Figure 1
+    node_inventory:
+      N1_batch_uploader: {in: "PDF bytes", out: "batch", deterministic: true}  # [SPEC] §3.1
+      # [SPEC] §3.1
+      N2_text_extractor:
+        in: "PDF"
+        out: "text"
+        deterministic: true
+        lossy: ["images", "charts"]
+      N3_profiler: {in: "text", out: "profile_pi", deterministic: false}  # [SPEC] §3.1
+      N4_orchestrator: {in: "pi", out: "query_set", deterministic: true}  # [SPEC] §3.4
+      N5_registry_client: {in: "pi.company_name", out: "registry", deterministic: true}  # [SPEC] §3.1
+      N6_search_client: {in: "query_set", out: "URLs", deterministic: false}  # [SPEC] §3.1
+      # [SPEC] §3.1
+      N7_crawler:
+        in: "URLs"
+        out: "page_text"
+        deterministic: false
+        lossy: ["truncation_to_4000"]
+      N8_portfolio_memory: {in: "pi", out: "matches/b/lambda", evaluated: false}  # [SPEC] §3.6
+      # [SPEC] §3.4
+      N9_evidence_indexer:
+        in: "registry + pages"
+        out: "frozen_E_plus_L"
+        deterministic: true
+      # [SPEC] §3.1
+      N10_corroboration_labeller:
+        in: "E+text"
+        out: "labels"
+        deterministic: false
+        code_rule: "fail_closed"
+      # [SPEC] §3.2
+      N11_scorer:
+        in: "E+text+rubric"
+        out: "six_scores+citations"
+        deterministic: false
+      # [SPEC] §3.2
+      N12_combiner:
+        in: "scores+flags+stage"
+        out: "s_tilde + S"
+        deterministic: true
+      # [SPEC] §3.3
+      N13_sceptic:
+        in: "s_tilde + bundle_hash"
+        out: "proposed_revision"
+        deterministic: false
+        gated_by: "lower_only"
+        asserts_bundle_hash_identity: true
+      # [SPEC] §4
+      N14_gate:
+        in: "S_post_sceptic"
+        out: "{REJECT, ESCALATE}"
+        deterministic: true
+        approval_unreachable: true
+      N15_human_gate: {in: "escalation", out: "decision", removable: false}  # [SPEC] §4
+      N16_stage3_fanout: {in: "passed_gate", out: "p10/p50/p90", evaluated: false}  # [SPEC] §3.6
+      # [SPEC] §4
+      N17_audit_sink:
+        in: "record_fields"
+        out: "append_only_record"
+        hash_chained: false
+      N18_reflection: {in: "outcomes", out: "lessons", feedback_edge: true}  # [SPEC] §3.6
+    # [SPEC-IMPLIED] §3
+    edge_list_typed:
+      - ["N1", "N2", "pdf_bytes"]
+      - ["N2", "N3", "text"]
+      - ["N2", "N4", "deck_passages"]
+      - ["N3", "N4", "profile_pi"]
+      - ["N4", "N5", "company_name"]
+      - ["N4", "N6", "query_set"]
+      - ["N6", "N7", "urls"]
+      - ["N7", "N9", "page_text"]
+      - ["N5", "N9", "registry_record"]
+      - ["N9", "N10", "indexed_evidence"]
+      - ["N9", "N11", "indexed_evidence"]
+      - ["N11", "N12", "scores_plus_citations"]
+      - ["N10", "N12", "corroboration_flags"]
+      - ["N12", "N13", "post_ceiling_scores"]
+      - ["N13", "N12", "sceptic_proposal_recompute"]
+      - ["N12", "N14", "composite"]
+      - ["N14", "N16", "passed"]
+      - ["N14", "N15", "terminal"]
+      - ["N16", "N15", "quantiles"]
+      - ["N15", "N17", "decision_and_record"]
+      - ["N18", "N16", "active_lessons"]
+      - ["N15", "N18", "logged_outcomes"]
+    only_cycle: "N15 -> N18 -> later evaluations"  # [SPEC] §3.6
+  stage3_fanout:
+    fanout_primitive: "LangGraph Send()"  # [SPEC] §3.6
+    subagent_count: "one per stage criterion"  # [SPEC] §3.6
+    subagents_execute_in_parallel: true  # [SPEC] §3.6
+    each_subagent_runs_own_prefetch: true  # [SPEC] §3.6
+    evidence_bundles_shared_across_subagents: false  # [SPEC-IMPLIED]
+    synthesis_step: "meta_agent_scenario_synthesis"  # [SPEC] §3.6
+    output_quantiles: ["p10", "p50", "p90"]  # [SPEC] §3.6
+    component_evaluated_in_paper: false  # [SPEC] §7
+    epistemic_calibration_tested: false  # [SPEC] App. C
+  gating:
+    # [SPEC] §3.5
+    stage_type_domain:
+      - "rule_based_check"
+      - "llm_evaluation"
+      - "specialist_panel"
+      - "human_decision_gate"
+    stage_order: "ascending_cost"  # [SPEC] §3.5
+    per_stage_configurable: ["criteria", "weights", "pass_mark"]  # [SPEC] §3.5
+    stage_pass_mark_values: null  # [UNSPECIFIED IN MANUSCRIPT: configured per fund; no printed values.]
+    stage_criteria_weights: null  # [UNSPECIFIED IN MANUSCRIPT: configured per fund; no printed values.]
+    # [UNSPECIFIED IN MANUSCRIPT: the paper states auto-rejection is reachable below a
+    # configured threshold but does not print the threshold.]
+    auto_reject_threshold: null
+    expensive_stage_runs_only_on_pass: "specialist_panel"  # [SPEC] §3.5
+    intake_fields_carry_semantic_roles: true  # [SPEC] §3.5
+    semantic_role_examples: ["revenue_band", "sector", "geography"]  # [SPEC] §3.5
+    cross_fund_portability_via_semantic_roles: true  # [SPEC] §3.5
+  governance:
+    # [SPEC] §4
+    triage_audit_fields:
+      - "structured_profile"
+      - "category_scores_before_guardrails"
+      - "category_scores_after_each_guardrail"
+      - "numbered_source_list_title_url"
+      - "model_identifier"
+    triage_stores_page_text: false  # [SPEC] §4
+    triage_stores_full_prompt: false  # [SPEC] §4
+    stage_evaluation_additional_fields: ["full_prompt", "response", "prompt_hash"]  # [SPEC] §4
+    audit_granularity_triage: "source_level"  # [SPEC-IMPLIED] §4
+    records_append_only: true  # [SPEC] §4
+    tenant_isolation_mechanism: "row_level_security"  # [SPEC] §4
+    hash_chaining_used: false  # [SPEC] §4
+    cross_tenant_computation_permitted: false  # [SPEC] §4
+    auto_reject_below_threshold_permitted: true  # [SPEC] §4
+    auto_approve_permitted: false  # [SPEC] §4
+    approval_requires_explicit_human_action: true  # [SPEC] §4
+    terminal_committee_stage_removable: false  # [SPEC] §4
+    override_requires_written_justification: true  # [SPEC] §4
+    override_record_fields: ["user_identity", "timestamp"]  # [SPEC] §4
+    defence_delimiter_wrapping: true  # [SPEC] §4
+    defence_pattern_stripping: true  # [SPEC] §4
+    defence_model_reported_injection_flags: true  # [SPEC] §4
+    injection_defences_evaluated: false  # [SPEC] §4
+    regulatory_frameworks_cited: ["Principles for Businesses", "SM&CR", "SYSC", "Consumer Duty"]  # [SPEC] §4
+    record_keeping_reference: "SYSC 9"  # [SPEC] §4
+  # ------------------------------------------------------------------
+  # TRAINING PARAMETERS
+  # ------------------------------------------------------------------
+  training:
+    # [REVISED: I1 — the original config declared "training_performed: False"
+    # and "learned_parameters_on_fund_data: 0"; both claims are false for
+    # the structured-field logistic-regression baseline (§5.4), which is a
+    # fitted model with parameters learned on fund data under 5-fold CV.
+    # The corrected configuration partitions the two claims.]
+    neural_network_training_performed: false  # [SPEC] §2; §7
+    logistic_baseline_trained: true  # [SPEC] §5.4
+    logistic_baseline_cv_folds: 5  # [SPEC] §5.4
+    logistic_baseline_uses_out_of_fold_predictions: true  # [SPEC] §5.4
+    logistic_baseline_features_reported: ["sector", "stage", "initial_cheque"]  # [SPEC] §5.4
+    # [REVISED: I5 — all 142 mature deals entered at seed stage, so `stage` is constant within
+    # the mature set and contributes no discriminative information; the effective feature set
+    # is sector and initial cheque. The note must be carried so that a reader of the LR does
+    # not mistakenly conclude the model is broken.]
+    logistic_baseline_features_effective_in_mature_set: ["sector", "initial_cheque"]
+    # [UNSPECIFIED IN MANUSCRIPT: the paper reports ρ and AUC but not coefficients; a
+    # reproduction cannot verify that its coefficients equal the original's, which is a first-
+    # order divergence candidate.]
+    lr_fitted_coefficients_reported: false
+    loss_function: null  # [N/A] none exists for the LLM
+    optimiser: null  # [N/A]
+    learning_rate: null  # [N/A]
+    epochs: null  # [N/A]
+    fine_tuning_performed: false  # [SPEC] §2
+    hand_set_constants_substitute_for_fitting:
+      - "category_weights (IC-agreed, not tuned on eval portfolio)"  # [SPEC] §3.2
+      - "ceiling tiers 78/70/60 (set before the study)"  # [SPEC] §3.2
+      - "sceptic cap 20 points"  # [SPEC] §3.3
+      - "similarity role weights and gates"  # [SPEC] §3.6
+      - "outcome codes and 0.35 adjustment bound"  # [SPEC] §3.6
+
+# --------------------------------------------------------------------------
+# 7. MEMORY COMPONENTS (DEPLOYED BUT UNEVALUATED)
+# --------------------------------------------------------------------------
+memory_components:
+  similarity:
+    # [SPEC] §3.6
+    role_weights:
+      sector: 1.0
+      stage: 0.8
+      business_model: 0.6
+      revenue_band: 0.6
+      geography: 0.5
+      summary: 0.5
+      raise_amount: 0.4
+    n_roles: 7  # [SPEC] §3.6
+    coverage_restriction: "R_ij = roles populated for both i and j"  # [SPEC] Eq. (4)
+    min_shared_roles: 2  # [SPEC] Eq. (5)
+    similarity_threshold: 0.6  # [SPEC] Eq. (5)
+    sharpening_gamma: 2  # [SPEC] Eq. (5)
+    decay_half_life_days: 730  # [SPEC] Eq. (5)
+    decay_form: "0.5**(delta/h)"  # [SPEC] Eq. (5)
+    age_reference_rule: "decision date, else deployment date, to as-of date"  # [SPEC] §3.6
+    exact_match_roles: ["sector", "geography"]  # [SPEC] §3.6
+    ordinal_roles: ["stage", "revenue_band"]  # [SPEC] §3.6
+    ordinal_kernel: "1 - |l_i - l_j|/(L - 1)"  # [SPEC] §3.6
+    # [UNSPECIFIED IN MANUSCRIPT: paper does not print the stage levels; adopt {pre-seed,
+    # seed, Series A, Series B+} as a 4-level ordinal, which is consistent with the export
+    # observed domain.]
+    ordinal_levels_L_stage: 4
+    # [UNSPECIFIED IN MANUSCRIPT: paper does not print the revenue bands; adopt {pre-revenue,
+    # <£100k, £100k–£1m, £1m–£5m, >£5m} as a 5-level ordinal, standard for SEIS/EIS stage.]
+    ordinal_levels_L_revenue_band: 5
+    relative_difference_roles: ["raise_amount"]  # [SPEC] §3.6
+    relative_difference_kernel: "1 - |x_i - x_j|/max(|x_i|, |x_j|, 1)"  # [SPEC] §3.6
+    jaccard_roles: ["business_model", "summary"]  # [SPEC] §3.6
+    jaccard_variant: "token_jaccard"  # [SPEC] §3.6
+    # [UNSPECIFIED IN MANUSCRIPT: paper names "token Jaccard" but not the tokeniser;
+    # whitespace tokenisation with lowercase and punctuation stripping is the canonical
+    # simplest reconstruction.]
+    jaccard_tokenisation: "whitespace_lowercase_punct_stripped"
+    embeddings_used: false  # [SPEC] §3.6
+    component_evaluated_in_paper: false  # [SPEC] §7
+  historical_adjustment:
+    outcome_code_acquired_or_ipo: 1.0  # [SPEC] §3.6
+    outcome_code_active_base: 0.4  # [SPEC] §3.6
+    outcome_code_active_scale_days: 1095  # [SPEC] §3.6
+    outcome_code_active_rule: "0.4 * min(1, age_days/1095)"  # [SPEC] §3.6
+    outcome_code_pivoted: 0.0  # [SPEC] §3.6
+    outcome_code_failed: -1.0  # [SPEC] §3.6
+    excluded_from_code: ["uninvested", "rejected"]  # [SPEC] §3.6
+    code_range: [-1.0, 1.0]  # [SPEC] §3.6
+    support_weight_rule: "lambda = min(1, sum_j sim_j / 3)"  # [SPEC] §3.6
+    support_weight_divisor: 3  # [SPEC] §3.6
+    min_funded_matches_for_adjustment: 3  # [SPEC] §3.6
+    adjustment_formula: "p_adj = min(1, max(0, p_model + 0.35*lambda*b))"  # [SPEC] Eq. (6)
+    max_probability_shift: 0.35  # [SPEC] Eq. (6)
+    is_probabilistic_update: false  # [SPEC] §3.6
+    affects_category_scores: false  # [SPEC] §3.6
+    divergence_flag_rule: "p_model approves AND b <= -0.5 AND lambda >= 0.5"  # [SPEC] §3.6
+    divergence_flag_b_threshold: -0.5  # [SPEC] §3.6
+    divergence_flag_lambda_threshold: 0.5  # [SPEC] §3.6
+    divergence_flag_recipient: "investment_committee"  # [SPEC] §3.6
+    component_evaluated_in_paper: false  # [SPEC] §7
+  reflection:
+    survival_snapshot_cadence: "quarterly"  # [SPEC] §3.6
+    reflection_trigger: "on_outcome_logged"  # [SPEC] §3.6
+    lessons_initially_active: false  # [SPEC] §3.6
+    min_distinct_outcomes_to_activate: 3  # [SPEC] §3.6
+    lessons_presentation_to_later_evaluations: "cited_hypotheses"  # [SPEC] §3.6
+    lesson_retrieval_scope: "within_one_tenant"  # [SPEC] §4
+    component_evaluated_in_paper: false  # [SPEC] §7
+
+# --------------------------------------------------------------------------
+# 8. DATASET, OUTCOME CONSTRUCTION AND MATURITY RESTRICTION
+# --------------------------------------------------------------------------
+dataset:
+  export_anchor:
+    records_exported: 245  # [SPEC] §5.1
+    valuation_date: "2026-07-08"  # [SPEC] §5.1
+    period_first_investment_from: "2015-09"  # [SPEC] §5.1
+    period_first_investment_to: "2026-04"  # [SPEC] §5.1
+    vct_holdings_present: false  # [SPEC] §5.1
+  exclusion_rule:
+    criterion: "no recorded investment amount"  # [SPEC] §5.1
+    n_excluded: 2  # [SPEC] §5.1
+    # [SPEC] §5.1
+    excluded_record_value_notes:
+      - {total_value_gbp: 0.0, note: "zero value"}
+      -
+        total_value_gbp: 382.0
+        note: "residual value, administrative artefact"
+    N_retained: 243  # [SPEC] §5.1
+  control_totals:
+    capital_invested_gbp_m: 272.5  # [SPEC] §5.1
+    total_value_gbp_m: 417.22  # [SPEC] §5.1
+    realised_proceeds_gbp_m: 46.4  # [SPEC] §5.1
+    unrealised_value_gbp_m: 370.8  # [SPEC] §5.1
+    aggregate_multiple: 1.53  # [SPEC] §5.1
+    presentation_rounding_residual_gbp_m: 0.02  # [SPEC-IMPLIED]
+  sector_taxonomy:
+    # [REVISED: A4 — the paper does not enumerate sectors, which makes the
+    # LR sector feature unreproducible across implementations and makes the
+    # sector_was_extracted gate for the market query untestable.]
+    level_of_pooling: "10_level_with_other_fallback"
+    # [UNSPECIFIED IN MANUSCRIPT: adopt the supplier's native taxonomy; pool to 10 top-level
+    # sectors with an "other" catch-all. A worked example for seed-stage SEIS: {saas,
+    # marketplace, fintech, healthtech, cleantech, consumer, deeptech, b2b_services, hardware,
+    # other}.]
+    pooling_map: null
+  outcome_classification:
+    n_outcome_classes: 8  # [SPEC] §5.1
+    written_off_rule: "total_value_gbp == 0"  # [SPEC] §5.1
+    at_cost_band_half_width: 0.005  # [SPEC] §5.1
+    at_cost_band_rule: "|m - 1| <= 0.005"  # [SPEC] §5.1
+    breakout_threshold_multiple: 3.0  # [SPEC] §5.1
+    # [REVISED: I3 — the original "profit if m > 1; at cost if |m-1| ≤ 0.005;
+    # loss if m < 1" had boundary collision at m ∈ (1, 1.005) and m ∈ (0.995, 1);
+    # the exclusive-boundary version below is the only one consistent with the
+    # paper's stated ±0.5% band. The paper describes exited-at-cost as
+    # "within ±0.5% of cost" and exited-at-profit as "at a profit"; a multiple
+    # of exactly 1.00 classifies as at-cost.]
+    # [SPEC-IMPLIED]
+    exit_classification:
+      profit: "m > 1.005"
+      at_cost: "|m - 1| <= 0.005"
+      loss: "m < 0.995"
+    # [SPEC] §5.1
+    active_classification:
+      breakout: "m >= 3.0"
+      up_valued: "1.005 < m < 3.0"
+      held_at_cost: "|m - 1| <= 0.005"
+      impaired: "0.0 < m <= 0.995"
+    # [SPEC] Table 1
+    class_counts:
+      active_breakout: 15
+      active_up_valued: 50
+      active_held_at_cost: 102
+      active_impaired: 14
+      exited_profit: 3
+      exited_at_cost: 2
+      exited_loss: 10
+      written_off: 47
+    # [REVISED: A5 — the original input left precedence under-specified.]
+    precedence:
+      - "written_off_if_total_value_zero"
+      - "exit_classification_if_all_shares_exited"
+      - "active_classification_otherwise"
+    # [UNSPECIFIED IN MANUSCRIPT: the paper gives ranges; a boundary value of exactly 0.005
+    # (half-width) is included at-cost per usual convention. Any boundary sit is flagged for
+    # audit.]
+    class_boundary_rounding_convention: null
+    # [REVISED: A5 — the original input flagged this as UNSPECIFIED; the paper's §5.1 names
+    # all_shares_exited as the classifier input and mentions exit_flag as a record marker.
+    # all_shares_exited is therefore the operative field.]
+    exit_flag_vs_all_shares_exited_precedence: "all_shares_exited_authoritative"
+    multiple_is_rank_metric_only: true  # [SPEC] §5.5
+    marks_are_manager_valuations: true  # [SPEC] §5.5
+  holding_period:
+    start: "first_investment_date"  # [SPEC] Table 1 caption
+    end_active: "valuation_date"  # [SPEC] Table 1 caption
+    end_exited: "exit_date"  # [SPEC] Table 1 caption
+    # [UNSPECIFIED IN MANUSCRIPT: 365.25 is the standard Julian year; the paper reports two-
+    # decimal years and does not state the divisor.]
+    years_per_year: 365.25
+    # [SPEC] Table 1
+    class_means_years:
+      active_breakout: 5.5
+      active_up_valued: 4.06
+      active_held_at_cost: 1.94
+      active_impaired: 4.41
+      exited_profit: 2.15
+      exited_at_cost: 1.8
+      exited_loss: 4.64
+      written_off: 3.42
+    overall_mean_years: 3.14  # [SPEC] Table 1
+  maturity_restriction:
+    threshold_years: 3  # [SPEC] §5.1
+    primary_evaluation_set_n: 142  # [SPEC] §5.1
+    primary_set_write_offs: 43  # [SPEC] §5.1
+    primary_set_above_2x: 22  # [SPEC] §5.1
+    primary_set_all_seed: true  # [SPEC] §5.1
+    diagnostic_vintage_auc_all_243: 0.72  # [SPEC] §5.1
+    diagnostic_vintage_auc_mature_142: 0.45  # [SPEC] §5.1
+    restriction_is_identification_device: true  # [SPEC] §5.1
+    remaining_at_cost_in_mature_set: 26  # [SPEC] §7
+  stage_at_entry:
+    domain: ["seed", "pre-seed", "Series A"]  # [SPEC] §5.1
+    counts: {seed: 168, "pre-seed": 73, "Series A": 2}  # [SPEC] §5.1
+    stage_variation_in_mature_set: "none (all seed)"  # [SPEC] §5.1
+  concentration_diagnostics:
+    non_zero_value_positions: 196  # [SPEC] §5.1
+    gini_non_zero_positions: 0.77  # [SPEC] §5.1
+    gini_all_positions: 0.81  # [SPEC] §5.1
+    gini_formula: "2*sum(i*x_(i))/(n*sum(x_(i))) - (n+1)/n"  # [X] external
+    top_10_share_of_value: 0.506  # [SPEC] §5.1
+    top_49_share_of_value: 0.865  # [SPEC] §5.1
+
+# --------------------------------------------------------------------------
+# 9. EVALUATION (CONFIGURATIONS, BASELINES, INFERENCE)
+# --------------------------------------------------------------------------
+evaluation:
+  configurations:
+    llm_configurations:
+      - {id: "unconstrained", ceiling: false, sceptic: false}  # [SPEC] §5.4
+      - {id: "ceiling_only", ceiling: true, sceptic: false}  # [SPEC] §5.4
+      - {id: "sceptic_only", ceiling: false, sceptic: true}  # [SPEC] §5.4
+      - {id: "full", ceiling: true, sceptic: true}  # [SPEC] §5.4
+    identical_across_configurations: ["model", "evidence_context", "rubric"]  # [SPEC] §5.4
+    runs_per_deal_per_configuration: 1  # [SPEC] Table 5 caption
+    call_budget_matched: false  # [SPEC] §7
+    mechanism_of_sceptic_gain_identified: false  # [SPEC] §7
+    alternative_explanations_enumerated: ["lower_only_permission", "extra_review", "averaging_two_noisy_calls"]  # [SPEC] §7
+  baselines:
+    # [SPEC] §5.4
+    list:
+      - "corroboration_only"
+      - "vintage_only"
+      - "structured_field_lr"
+      - "initial_cheque"
+    corroboration_only_definition: "fraction of the four factual categories labelled external or registry"  # [SPEC] §5.4
+    corroboration_only_uses_score_judgement: false  # [SPEC] §5.4
+    vintage_only_definition: "logistic regression on entry year"  # [SPEC] §5.4
+    structured_field_lr_features: ["sector", "stage", "initial_cheque"]  # [SPEC] §5.4
+    structured_field_lr_cv_folds: 5  # [SPEC] §5.4
+    structured_field_lr_uses_out_of_fold_predictions: true  # [SPEC] §5.4
+    total_capital_invested_used_as_feature: false  # [SPEC] §5.4
+    initial_cheque_definition: "fund's first-round subscription"  # [SPEC] §5.4
+    # [SPEC] §5.4
+    follow_on_exclusion_evidence:
+      mean_rounds_breakouts: 3.2
+      mean_rounds_at_cost: 1.4
+      share_capital_at_first_round: 0.485
+    paired_test_run_against_structured_field_lr: false  # [SPEC] §6.2
+    feature_ablation_attributing_sector_run: false  # [SPEC] §6.2
+    # [UNSPECIFIED IN MANUSCRIPT: the paper does not print the LR regularisation; a small L2
+    # penalty (λ = 1e-3) is a safe default for a 5-fold CV on 142 rows with 2–3 features,
+    # prevents perfect separation in sparse sector cells.]
+    lr_regularisation: null
+    lr_solver: "lbfgs"  # [UNSPECIFIED IN MANUSCRIPT: standard solver; the paper does not name one.]
+    lr_sector_encoding: "one_hot_with_other_fallback"  # [UNSPECIFIED IN MANUSCRIPT: standard; consistent with the sector pooling above.]
+  inference:
+    primary_metric: "spearman_rho_composite_vs_total_value_multiple"  # [SPEC] §5.5
+    secondary_metrics: ["AUC_0", "AUC_2"]  # [SPEC] §5.5
+    auc_0_definition: "P(non-write-off scores higher than write-off)"  # [SPEC] §5.5
+    auc_0_negative_class: "written_off"  # [SPEC] §5.5
+    auc_2_definition: "P(multiple > 2x scores higher than other)"  # [SPEC] §5.5
+    auc_2_positive_class_threshold: 2.0  # [SPEC] §5.5
+    # [REVISED: I4 — Table 5 caption "vs. rest" and §5.5 "other deal" both denote the
+    # complement of the >2x group. The original "[AMBIGUOUS]" tag was over-applied.]
+    auc_2_comparator: "everything_not_in_>2x_group"
+    auc_tie_handling: "count_half_for_ties"  # [UNSPECIFIED IN MANUSCRIPT: standard convention consistent with mid-rank Spearman.]
+    # [UNSPECIFIED IN MANUSCRIPT: the cap is a systematic tie-generator; mid-ranks is the
+    # standard defensible choice.]
+    spearman_tie_method: "mid_ranks"
+    bootstrap_method: "percentile"  # [SPEC] §5.5
+    bootstrap_resamples: 10000  # [SPEC] §5.5
+    # [UNSPECIFIED IN MANUSCRIPT: the paper uses 10,000 resamples but does not print a seed; a
+    # fixed seed is required for exact reproducibility of the interval.]
+    bootstrap_seed: 42
+    confidence_level: 0.95  # [SPEC] §5.5
+    bootstrap_resampling_unit: "deals"  # [SPEC] §5.5
+    paired_bootstrap_for_config_differences: true  # [SPEC] §5.5
+    paired_bootstrap_pairs_on_same_deals: true  # [SPEC] §5.5
+    paired_bootstrap_rule: "mean_of_per_deal_differences_not_difference_of_marginals"  # [SPEC] §5.5
+    # [SPEC] §5.5
+    hanley_mcneil_inputs:
+      n_deals: 142
+      n_write_offs: 43
+      n_non_write_offs: 99
+      assumed_auc: 0.65
+      approximate_half_width: 0.1
+    differences_below_half_width_declared_inconclusive: true  # [SPEC] §5.5
+    paired_comparisons_more_sensitive_than_marginal: true  # [SPEC] §5.5
+
+# --------------------------------------------------------------------------
+# 10. HUMAN STUDIES
+# --------------------------------------------------------------------------
+human_studies:
+  analyst_time:
+    n_applications: 20  # [SPEC] §5.6
+    applications_disjoint_from_portfolio: true  # [SPEC] §5.6
+    applications_have_known_outcomes: false  # [SPEC] §5.6
+    n_analysts: 2  # [SPEC] §5.6
+    assignments_per_analyst_per_workflow: 10  # [SPEC] §5.6
+    same_analyst_same_application_twice: false  # [SPEC] §5.6
+    counterbalanced: true  # [SPEC] §5.6
+    manual_start_event: "opening_the_deck"  # [SPEC] §5.6
+    manual_end_event: "completed_summary"  # [SPEC] §5.6
+    assisted_start_event: "opening_generated_report"  # [SPEC] §5.6
+    assisted_end_event: "completed_final_assessment"  # [SPEC] §5.6
+    # [SPEC] §5.6
+    assisted_components_logged:
+      - "reading_the_report"
+      - "verifying_sources"
+      - "correcting_errors"
+      - "completing_the_final_assessment"
+    machine_time_recorded_separately: true  # [SPEC] §5.6
+    manual_time_broken_down: false  # [SPEC] §5.6
+    timing_bootstrap_resamples: 10000  # [SPEC] §5.6
+    timing_bootstrap_seed: 42  # [UNSPECIFIED IN MANUSCRIPT: fixed seed for reproducibility; the paper does not print one.]
+    timing_resampling_keeps_pair_together: true  # [SPEC] §5.6
+    timing_interval_type: "percentile_bootstrap_for_mean"  # [SPEC] §5.6
+    paired_difference_reported: true  # [SPEC] §5.6
+    significance_claims_made: false  # [SPEC] §5.6
+    conclusions_compared_across_workflows: false  # [SPEC] §7
+    inference_cost_per_application_recorded: false  # [SPEC] §6.3
+    quality_of_final_assessment_compared: false  # [SPEC] §6.4
+    analysts_independent_of_developers: false  # [SPEC] §7
+    reviewers_blind_to_system_labels: false  # [SPEC] §7
+    workflow_analyst_confound_removable: false  # [SPEC] §7
+    between_analyst_variance_estimable: false  # [SPEC] §7
+    # [SPEC] Table 9
+    reported_means_minutes:
+      manual: 44.69
+      machine: 6.13
+      reading: 4.63
+      verifying: 7.04
+      correcting: 2.41
+      completing: 4.77
+      total_analyst: 18.85
+      elapsed: 24.98
+      paired_saving: 25.84
+  claim_support:
+    n_reports_assessed: 20  # [SPEC] §5.6
+    n_claims_rated: 240  # [SPEC] §5.6
+    n_pre_reconciliation_decisions: 480  # [SPEC] §5.6
+    # [SPEC] §5.6
+    rating_scale:
+      - "supported"
+      - "partly_supported"
+      - "not_supported"
+      - "source_not_accessible"
+    ratings_independent_before_discussion: true  # [SPEC] §5.6
+    ceiling_eligible_categories_per_report: 4  # [SPEC] §5.6
+    n_ceiling_eligible_labels: 80  # [SPEC] §5.6
+    n_labelled_external_or_registry: 48  # [SPEC] §5.6
+    n_labelled_deck_only_or_none: 32  # [SPEC] §5.6
+    # [SPEC] §5.6
+    label_audit_directions:
+      - "external_or_registry_confirmed_by_cited_source"
+      - "deck_only_or_none_could_have_been_corroborated"
+    material_issues_recorded: true  # [SPEC] §5.6
+    corrections_counted: true  # [SPEC] §5.6
+    # [SPEC] Table 11
+    correction_typology:
+      - "qualify_overstated_or_partly_supported_claims"
+      - "remove_or_replace_unsupported_claims"
+      - "add_omitted_material_issues"
+      - "repair_inaccessible_or_incorrect_citations"
+    severity_of_corrections_rated: false  # [SPEC] §6.4
+    agreement_computed_on: "initial_ratings_only"  # [SPEC] §5.6
+    kappa_variant: "unweighted_cohen_kappa"  # [SPEC] App. D
+    adjudication_by_author: true  # [SPEC] §5.6
+    quality_threshold_set_in_advance: false  # [SPEC] §6.4
+    reported_agreement: {raw: 0.929, kappa: 0.751}  # [SPEC] App. D
+
+# --------------------------------------------------------------------------
+# 11. RUBRIC
+# --------------------------------------------------------------------------
+rubric:
+  score_bands:
+    - {label: "exceptional_or_clearly_strong", min: 75, max: 100}  # [SPEC] App. B
+    - {label: "credible_with_open_questions", min: 55, max: 74}  # [SPEC] App. B
+    - {label: "weak", min: 35, max: 54}  # [SPEC] App. B
+    - {label: "poor_or_incoherent", min: 0, max: 34}  # [SPEC] App. B
+  per_category_anchors: null  # [SPEC] App. B
+  categories:
+    # [SPEC] App. B
+    vision:
+      weight: 1.0
+      judged: "clarity and ambition of vision; whether mission follows from the problem"
+      counts_as_corroboration: "judgement-based; rarely externally checkable"
+      ceiling_eligible: false
+    # [SPEC] App. B
+    market:
+      weight: 1.5
+      judged: "problem severity and realism; market-size claims sanity-checked; pricing realism"
+      counts_as_corroboration: "web source on market data, competitors or customers"
+      ceiling_eligible: true
+    # [SPEC] App. B
+    financials_and_valuation:
+      weight: 1.5
+      judged: "credibility of revenue trajectory; valuation vs stage and traction; raise quality vs plan"
+      counts_as_corroboration: "Companies House data, or public funding or press source"
+      ceiling_eligible: true
+    # [SPEC] App. B
+    founders:
+      weight: 2.0
+      judged: "depth and relevance of expertise; red flags, from deck and web research"
+      counts_as_corroboration: "founder web sources or Companies House officer records"
+      ceiling_eligible: false
+    # [SPEC] App. B
+    traction:
+      weight: 1.5
+      judged: "real demand (revenue, pilots, signed customers, growth) vs vanity metrics"
+      counts_as_corroboration: "customer, review or press sources, or registry filings"
+      ceiling_eligible: true
+    # [SPEC] App. B
+    differentiation:
+      weight: 1.5
+      judged: "unique edge or moat; defensibility against alternatives"
+      counts_as_corroboration: "web source on competitors or alternatives"
+      ceiling_eligible: true
+  scoring_instructions_in_force:
+    - "judge_against_what_is_normal_for_the_company_stage"  # [SPEC] §3.2
+    - "use_the_full_range_of_the_scale"  # [SPEC] §3.2
+    - "do_not_deduct_for_missing_corroboration"  # [SPEC] §3.2
+    - "cite_a_numbered_source_index_per_category"  # [SPEC] §3.1
+
+# --------------------------------------------------------------------------
+# 12. VISUALISATION AND PLOT CONSTRUCTION PARAMETERS
+# --------------------------------------------------------------------------
+visualisation:
+  figure_1_pipeline_architecture:
+    paper_status: "text placeholder, not a rendered graphic"  # [SPEC] Figure 1
+    rendering_required: true  # [SPEC-IMPLIED]
+    content_source: "Figure 1 schema text + §3 prose"  # [SPEC]
+    panel_count: 4  # [SPEC] Figure 1
+    # [SPEC] Figure 1
+    panel_labels:
+      - "1. Ingestion & Context Enrichment"
+      - "2. Deterministic Triage"
+      - "3. Parallel Multi-Agent Evaluation"
+      - "4. Governance & Human Decision"
+    layout: "fbox minipage over workflow schema"  # [SPEC] Figure 1
+    edge_style: "arrows with typed labels from edge_list_typed"  # [RECON]
+  figure_2_holding_period_vs_multiple:
+    paper_status: "text placeholder with values listed"  # [SPEC] Figure 2
+    rendering_required: true  # [SPEC-IMPLIED]
+    chart_type: "bubble_scatter"  # [SPEC] Figure 2 caption
+    # [SPEC]
+    x_axis:
+      label: "Mean holding period (years)"
+      range: [2, 6]
+    # [SPEC]
+    y_axis:
+      label: "Aggregate multiple"
+      range: [0, 5]
+    bubble_size_encoding: "proportional to capital invested"  # [SPEC] Figure 2
+    source_data: "Table 1 records"  # [SPEC] Figure 2
+    categories:
+      - {label: "Active breakout", "n": 15, x: 5.5, "y": 4.61}  # [SPEC]
+      - {label: "Fully exited (profitable)", "n": 3, x: 2.15, "y": 4.44}  # [SPEC]
+      - {label: "Active up-valued", "n": 50, x: 4.06, "y": 1.67}  # [SPEC]
+      - {label: "Active held at cost", "n": 102, x: 1.94, "y": 1.0}  # [SPEC]
+      - {label: "Fully exited (at cost)", "n": 2, x: 1.8, "y": 1.0}  # [SPEC]
+      - {label: "Active impaired", "n": 14, x: 4.41, "y": 0.54}  # [SPEC]
+      - {label: "Fully exited (loss)", "n": 10, x: 4.64, "y": 0.3}  # [SPEC]
+      - {label: "Written off", "n": 47, x: 3.42, "y": 0.0}  # [SPEC]
+    x_range_check: "stated 2-6 years but one class sits at 1.94 and one at 1.80; axis must extend below 2 or the class points are clipped — flag rather than silently clip"  # [AMBIGUOUS] Fig. 2
+  tables:
+    # [SPEC] body
+    rendered_tables:
+      - "Table 1 outcome classes"
+      - "Table 2 concentration"
+      - "Table 3 maturity cross-tab"
+      - "Table 4 corroboration by class"
+      - "Table 5 configurations"
+      - "Table 6 paired differences"
+      - "Table 7 score distribution"
+      - "Table 8 guardrail effects"
+      - "Table 9 timing"
+      - "Table 10 support"
+      - "Table 11 corrections"
+      - "Table 12 settings"
+      - "Table 13 categories"
+      - "Table 14 validity checklist"
+      - "Table 15 reviewer matrix"
+    table_style: "booktabs (toprule/midrule/bottomrule)"  # [SPEC] preamble
+    caption_is_load_bearing: true  # [SPEC] — captions carry definitions absent from body
+
+# --------------------------------------------------------------------------
+# 13. METHODOLOGICAL NOTES AND LEAKAGE DISCLOSURE
+# --------------------------------------------------------------------------
+methodological_notes:
+  leakage_channels:
+    # [SPEC] §5.3
+    deck:
+      status: "controlled"
+      detail: "pre-decision archive file, no later updates"
+    # [SPEC] §5.3
+    companies_house:
+      status: "uncontrolled"
+      detail: "current status/officers, no date filter, and no historical endpoint exists"
+    # [SPEC] §5.3
+    web_search:
+      status: "uncontrolled"
+      detail: "no date restriction in any run; ranking may reflect later attention"
+    # [SPEC] §5.3
+    model_weights:
+      status: "uncontrolled"
+      detail: "cutoff 2026-05-18 postdates most outcomes; memorisation neither inspectable nor maskable"
+  disclosed_imperfections:
+    label_is_model_judgement: true  # [SPEC] §3.1
+    external_registry_labels_unconfirmed: "6 of 48 (12.5%)"  # [SPEC] §6.4
+    deck_only_none_wrongly_capped: "7 of 32 (21.9%)"  # [SPEC] §6.4
+    reports_needing_correction: "14 of 20 (70.0%)"  # [SPEC] Table 10
+    material_issues_missed: 9  # [SPEC] Table 10
+    unsupported_statements_remaining: 2  # [SPEC] Table 10
+    at_cost_holdings_in_mature_set: 26  # [SPEC] §7
+    aggregate_multiple_is_mark_based: true  # [SPEC] §5.5
+  identification_limits:
+    screening_skill_established: false  # [SPEC] §7
+    false_negatives_observable: false  # [SPEC] §7
+    individual_score_stability_known: false  # [SPEC] §7
+    generalisable_beyond_one_fund_one_model: false  # [SPEC] §7
+    prospective_evaluation_is_cleanest_remedy: true  # [SPEC] §7
+  structural_consequences:
+    cap_creates_ties_not_spread: true  # [SPEC-IMPLIED]
+    rho_invariant_to_increasing_transforms: true  # [SPEC-IMPLIED]
+    score_is_binary_at_top: "separation concentrated between best and rest"  # [SPEC] §6.2
+    middle_group_medians_near_identical: "impaired 65.0 vs written-off 65.2"  # [SPEC] Table 7
+
+# --------------------------------------------------------------------------
+# 14. INTEGRITY ASSERTIONS
+# --------------------------------------------------------------------------
+integrity_assertions:
+  ceiling_never_raises_score: true  # [SPEC] Table 8
+  sceptic_never_raises_score: true  # [SPEC] §3.3; Table 8
+  cap_is_idempotent: true  # [SPEC-IMPLIED] Eq. (2)
+  sceptic_operator_monotone_non_increasing: true  # [SPEC-IMPLIED] Eq. (3)
+  weight_sum_equals_9: true  # [SPEC] Eq. (1)
+  prop31_bound_holds_at_zero_factual_corroboration: true  # [SPEC] Prop. 3.1
+  composite_bounded_0_100: true  # [SPEC-IMPLIED]
+  auto_approval_path_absent: true  # [SPEC] §4
+  triage_store_contains_no_page_text: true  # [SPEC] §4
+  triage_store_contains_no_full_prompt: true  # [SPEC] §4
+  hash_chaining_absent: true  # [SPEC] §4
+  corroboration_only_expected_below_full_pipeline: true  # [SPEC] §6.1
+  bundle_hash_identity_between_scorer_and_sceptic: true  # [REVISED: X2]
+  bundle_assembly_precedes_scoring_run_timestamp: true  # [REVISED: X2]
+  batch_size_constraint_enforced: true  # [REVISED: B1]
+  per_deck_query_budget_within_cap: true  # [REVISED: D1]
+  retained_characters_equals_min_raw_4000: true  # [REVISED: F6]
+  deck_id_resolvable_in_all_evidence_frames: true  # [REVISED: E1,F1]
+  report_id_resolvable_to_deck_and_application: true  # [REVISED: H2]
+  claim_totals_reconcile_to_240: true  # [SPEC] §5.6
+  label_audit_totals_reconcile_to_48_and_32: true  # [REVISED: H1]
+  correction_typology_reconciles_to_29: true  # [SPEC] Table 11
+
+# --------------------------------------------------------------------------
+# 15. UNSPECIFIED-PARAMETER DISCLOSURE (exhaustive; also see inline)
+# --------------------------------------------------------------------------
+unspecified_parameters_disclosure:
+  prompt_wording_all_calls: "[UNSPECIFIED] §7"
+  stage_pass_mark_values: "[UNSPECIFIED] §3.5"
+  stage_criteria_weights: "[UNSPECIFIED] §3.5"
+  auto_reject_threshold: "[UNSPECIFIED] §4"
+  ordinal_levels_L_stage: "[UNSPECIFIED] §3.6"
+  ordinal_levels_L_revenue_band: "[UNSPECIFIED] §3.6"
+  sector_taxonomy: "[UNSPECIFIED] §5.1"
+  tokenisation_rules_for_jaccard: "[UNSPECIFIED] §3.6"
+  query_string_wording: "[UNSPECIFIED] §3.1"
+  stage_keyword_lists: "[UNSPECIFIED] §3.2 (illustrative terms only)"
+  token_budget_allocation: "[UNSPECIFIED] §3.4"
+  pypdf_version: "[UNSPECIFIED] §3.1"
+  ddgs_version: "[UNSPECIFIED] §3.1"
+  crawl4ai_version: "[UNSPECIFIED] §3.1"
+  retry_backoff_policy: "[UNSPECIFIED] §3.4"
+  deck_version_selection_rule: "[UNSPECIFIED] §5.3"
+  mark_as_of_date: "[UNSPECIFIED] §5.1"
+  share_class_breakdown: "[UNSPECIFIED] §5.1"
+  dividend_and_non_exit_returns_treatment: "[UNSPECIFIED] §5.1"
+  class_boundary_rounding_convention: "[UNSPECIFIED] §5.1"
+  exit_flag_vs_all_shares_exited_precedence: "[SPEC-IMPLIED] §5.1 — all_shares_exited is the operative classifier input"
+  auc_2_comparator: "[SPEC] §5.5 — complement of the >2x group"
+  auc_tie_handling: "[UNSPECIFIED] §5.5"
+  spearman_tie_method: "[UNSPECIFIED] §5.5"
+  bootstrap_seed_or_stream: "[UNSPECIFIED] §5.5"
+  lr_regularisation_and_solver: "[UNSPECIFIED] §5.4"
+  lr_fitted_coefficients: "[UNSPECIFIED] §5.4 (not printed)"
+  per_application_timings: "[UNSPECIFIED] Table 9 means only"
+  per_claim_rating_records_published: "[UNSPECIFIED] App. D matrix only"
+  segmentation_rule_formalisation: "[UNSPECIFIED] §5.6"
+  material_issue_source_urls: "[UNSPECIFIED] §6.4"
+  correction_severity_ratings: "[SPEC] §6.4 — explicitly not rated"
+  inference_cost_per_application: "[UNSPECIFIED] App. C"
+  run_to_run_variance_estimate: "[UNSPECIFIED] §7"
+  scan_page_failure_mode: "[SPEC-IMPLIED] §3.1 — paper silent; revised to flag_and_route_to_analyst"
+  max_scan_density_for_automatic_scoring: "[UNSPECIFIED] §3.1 — reconstructed threshold of 0.20"
+  analyst_interruption_handling: "[UNSPECIFIED] §5.6"
+  analyst_seniority: "[UNSPECIFIED] §5.6"
+  api_credentials: "[NOT_DISCLOSED] — the paper contains none"
+
+# --------------------------------------------------------------------------
+# 16. VERIFICATION TARGETS — the quantities the paper reports, with
+# tolerances, so that a reproduction can be checked against the source.
+# --------------------------------------------------------------------------
+verification_targets:
+  N_retained: {target: 243, tolerance: 0}  # §5.1
+  N_mature: {target: 142, tolerance: 0}  # §5.1
+  write_offs_mature: {target: 43, tolerance: 0}  # §5.1
+  above_2x_mature: {target: 22, tolerance: 0}  # §5.1
+  aggregate_multiple: {target: 1.53, tolerance: 0.005}  # §5.1
+  total_value_gbp_m: {target: 417.22, tolerance: 0.02}  # §5.1
+  capital_invested_gbp_m: {target: 272.5, tolerance: 0.01}  # §5.1
+  realised_proceeds_gbp_m: {target: 46.4, tolerance: 0.05}  # §5.1
+  unrealised_value_gbp_m: {target: 370.8, tolerance: 0.05}  # §5.1
+  gini_non_zero: {target: 0.77, tolerance: 0.02}  # §5.1
+  gini_all: {target: 0.81, tolerance: 0.02}  # §5.1
+  top_10_share: {target: 0.506, tolerance: 0.01}  # §5.1
+  top_49_share: {target: 0.865, tolerance: 0.01}  # §5.1
+  prop31_early: {target: 85.33, tolerance: 0.05}  # Prop. 3.1
+  prop31_unknown: {target: 80.0, tolerance: 0.05}  # Prop. 3.1
+  prop31_growth: {target: 73.33, tolerance: 0.05}  # Prop. 3.1
+  vintage_auc_all_243: {target: 0.72, tolerance: 0.03}  # §5.1
+  vintage_auc_mature_142: {target: 0.45, tolerance: 0.03}  # §5.1
+  rho_full: {target: 0.451, tolerance: 0.03}  # Table 5
+  rho_unconstrained: {target: 0.381, tolerance: 0.03}  # Table 5
+  rho_ceiling_only: {target: 0.384, tolerance: 0.03}  # Table 5
+  rho_sceptic_only: {target: 0.435, tolerance: 0.03}  # Table 5
+  rho_corroboration_only: {target: 0.216, tolerance: 0.03}  # Table 5
+  rho_structured_field_lr: {target: 0.27, tolerance: 0.05}  # Table 5 — wider
+  rho_initial_cheque: {target: 0.03, tolerance: 0.05}  # Table 5 — wider
+  rho_vintage_only: {target: -0.01, tolerance: 0.05}  # Table 5 — wider
+  auc0_full: {target: 0.709, tolerance: 0.03}  # Table 5
+  auc2_full: {target: 0.791, tolerance: 0.03}  # Table 5
+  # Table 6
+  paired_delta_rho_full_unconstrained:
+    target: 0.07
+    ci_95: [0.035, 0.105]
+    tolerance: 0.02
+  # Table 6
+  paired_delta_rho_full_ceiling:
+    target: 0.067
+    ci_95: [0.034, 0.103]
+    tolerance: 0.02
+  # Table 6
+  paired_delta_rho_full_sceptic:
+    target: 0.016
+    ci_95: [-0.006, 0.04]
+    tolerance: 0.02
+  # Table 6
+  paired_delta_rho_full_corroboration:
+    target: 0.235
+    ci_95: [0.037, 0.429]
+    tolerance: 0.05
+  guardrail_ceiling_affected: {target: 69, tolerance: 2}  # Table 8
+  guardrail_ceiling_mean_reduction_points: {target: 1.23, tolerance: 0.2}  # Table 8
+  guardrail_sceptic_affected: {target: 135, tolerance: 3}  # Table 8
+  guardrail_sceptic_mean_reduction_points: {target: 2.99, tolerance: 0.2}  # Table 8
+  guardrail_increases_total: {target: 0, tolerance: 0}  # Table 8
+  corroboration_rate_overall: {target: 0.458, tolerance: 0.02}  # Table 4
+  corroboration_rate_2x_plus: {target: 0.636, tolerance: 0.03}  # Table 4
+  corroboration_rate_write_off: {target: 0.378, tolerance: 0.03}  # Table 4
+  kruskal_wallis_H: {target: 10.65, tolerance: 0.5}  # §6.1
+  kruskal_wallis_p: {target: 0.031, tolerance: 0.01}  # §6.1
+  manual_minutes: {target: 44.69, tolerance: 1.0}  # Table 9
+  machine_minutes: {target: 6.13, tolerance: 0.3}  # Table 9
+  total_analyst_minutes: {target: 18.85, tolerance: 0.5}  # Table 9
+  paired_saving_minutes: {target: 25.84, tolerance: 1.0}  # Table 9
+  saving_percent: {target: 0.578, tolerance: 0.02}  # Table 9
+  verification_and_correction_share: {target: 0.501, tolerance: 0.03}  # Table 9
+  claims_total: {target: 240, tolerance: 0}  # §5.6
+  claims_fully_supported_pct: {target: 0.842, tolerance: 0.02}  # Table 10
+  claims_partly_supported_pct: {target: 0.092, tolerance: 0.02}  # Table 10
+  claims_not_supported_pct: {target: 0.042, tolerance: 0.015}  # Table 10
+  claims_inaccessible_pct: {target: 0.025, tolerance: 0.015}  # Table 10
+  reports_needing_correction_pct: {target: 0.7, tolerance: 0.1}  # Table 10 — wider (20-report base)
+  corrections_total: {target: 29, tolerance: 5}  # Table 11
+  # Table 11
+  corrections_by_type:
+    target: {qualify: 12, remove: 8, add: 6, repair: 3}
+    tolerance: 3
+  kappa: {target: 0.751, tolerance: 0.05}  # Table 15
+  raw_agreement: {target: 0.929, tolerance: 0.02}  # Table 15
+  label_audit_external_registry_confirmed: {target: 42, tolerance: 3}  # §6.4
+  label_audit_false_exemptions: {target: 6, tolerance: 2}  # §6.4
+  label_audit_deck_only_missed: {target: 7, tolerance: 2}  # §6.4
+  material_issues_missed: {target: 9, tolerance: 3}  # Table 10
+  unsupported_remaining_after_correction: {target: 2, tolerance: 2}  # Table 10
+  hanley_mcneil_se_half_width: {target: 0.1, tolerance: 0.02}  # §5.5
