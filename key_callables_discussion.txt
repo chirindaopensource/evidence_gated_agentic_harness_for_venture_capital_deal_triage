@@ -1,0 +1,419 @@
+## Key callables, Tasks 1 to 26
+
+This document explains the 26 final task orchestrators of the research pipeline in the `evidence_gated_agentic_harness_for_venture_capital_deal_triage_draft.ipynb` notebook, one per task, in notebook order. Each is named `run_task_N` and stands last in its task cell. It validates its arguments, calls the step callables of its task in a fixed order, writes the artefacts of the task and returns the result as a dictionary. Step callables and private helpers are described inside their parent task.
+
+A twenty-seventh callable, `run_task_27`, joins the 26 orchestrators into one run. It implements no element of the paper of its own, so it is described after Task 26.
+
+Python implementation author: **CS Chirinda**.
+
+**Sources.** Each entry is based on the orchestrator's signature and docstring, the step callables it calls, and the configuration dictionary `STUDY_CONFIG`. The methodological standard is the paper: Tang, Cutting, Carson and Carson (2026), *DealsFlow: An Evidence-Gated Agentic Harness for Venture Capital Deal Triage*, arXiv:2610.32380. Quotations come from that source, and equation, table and section numbers are the paper's own.
+
+**How the 26 tasks fit together.** A UK fund receives more pitch decks than its analysts can read. DealsFlow lets a language model read each deck and rate six categories, while ordinary code does the arithmetic, limits claims that nobody outside the company confirms, and never raises a score. The paper then asks whether the scores say anything about real outcomes, or only reflect what became known later. The tasks follow that story.
+
+- Tasks 1–4: check the inputs, clean the portfolio export, label the outcomes and fix the set of investments old enough to judge.
+- Tasks 5–10: read the decks, extract company profiles, gather web and registry evidence, and freeze it before any scoring.
+- Tasks 11–14: score each deck, apply the ceiling, run the sceptic and store an audit record.
+- Tasks 15–18: run eight configurations and compare them with bootstrap intervals.
+- Tasks 19–21: measure how far hindsight could explain the scores, and audit the evidence labels in both directions.
+- Tasks 22–24: measure analyst time, the factual support of the reports and the corrections they needed.
+- Tasks 25–26: compare the results with the published figures, and record what the study does not claim.
+
+**Format of each entry.** Inputs, Process, Outputs, Transformation (how input data become output data), Research role (the element of the paper the callable implements, with a quotation), Equations, and Implementation distinction (a choice the code makes that the paper leaves open, or a limit on what the result shows).
+
+**Notation.** Deal $j$, category $i$, raw score $s_{i}$, weight $w_{i}$, composite $S$, stage tier $\tau$ with ceiling $c_{\tau}$, and total-value multiple $m_{j}$. The indicator $\kappa_{ij}$ is 1 when factual category $i$ of deal $j$ is labelled external or registry, and 0 otherwise. The four factual categories are market, financials and valuation, traction, and differentiation. The mature set $\mathcal{M}$ holds the investments that are at least three years old. The score of category $i$ after the guardrails, called the effective score, is $\tilde{s}_{i}$.
+
+**Data boundary.** The published figures are comparison targets stored in `STUDY_CONFIG`. No orchestrator returns them as its own computed results. The paper states that its data, code and prompts "are proprietary and are not released", so the published results cannot be reproduced from this notebook alone. The prompt wording and several other settings are reconstructions, and the configuration marks them as such.
+
+### Task 1 — `run_task_1`
+
+- **Inputs**: `frames` (the input tables by name), `study_configuration`, `output_dir`.
+- **Process**: `validate_input_structures_task_1` runs six families of checks on types, keys, permitted values and cross-table rules; `audit_study_configuration_task_1` re-derives the printed constants; `emit_validation_report_task_1` writes the merged report.
+- **Outputs**: a summary dictionary, with `validation_report.csv` and `validation_summary.json`.
+- **Transformation**: tables and a configuration become one pass or fail record per check and one execution gate. The tables themselves are never altered.
+- **Research role**: confirms that the stated constants agree with each other, such as the weights "vision 1.0, market 1.5, financials and valuation 1.5, founders 2.0".
+- **Equations**: the weight sum behind Eq. (1):
+
+$$
+\sum_{i=1}^{6} w_{i}=1.0+1.5+1.5+2.0+1.5+1.5=9.0.
+$$
+
+- **Implementation distinction**: a closed gate raises an error before anything is written. Columns that a later stage must still produce are recorded and do not close the gate.
+
+### Task 2 — `run_task_2`
+
+- **Inputs**: `frames["portfolio_export_df"]`, `study_configuration`, `output_dir`.
+- **Process**: `cleanse_portfolio_export_with_logs_task_2` fixes types and pools sectors; `verify_reconciliation_identities_task_2` tests the accounting identities; `construct_derived_columns_task_2` adds five derived columns.
+- **Outputs**: the cleansed and derived frames, the integrity report, control totals and the logs of every change, in ten CSV files.
+- **Transformation**: the raw export becomes a typed table with an exclusion flag, a holding period and a three-year maturity flag per record.
+- **Research role**: applies the exclusion that leaves 243 investments, because two records "have no recorded investment amount".
+- **Equations**: realised proceeds $r_{j}$, current mark $u_{j}$, total value $t_{j}$ and capital invested $c_{j}$ must satisfy
+
+$$
+r_{j}+u_{j}=t_{j},\qquad m_{j}=t_{j}/c_{j},\qquad \mathrm{cheque}_{0,j}\le c_{j}.
+$$
+
+- **Implementation distinction**: a broken identity stops the run, but a disagreement between the two exit flags is only recorded; `all_shares_exited` is treated as authoritative.
+
+### Task 3 — `run_task_3`
+
+- **Inputs**: `frames["derived_portfolio_df"]`, `study_configuration`, `output_dir`.
+- **Process**: `compute_total_value_multiple_task_3` computes the multiple; `assign_outcome_classes_task_3` assigns one of eight classes; `reconcile_outcome_classes_task_3` builds the class table and the concentration figures; `compute_reconciliation_hash_task_3` fingerprints both.
+- **Outputs**: the labelled frame, a boundary audit, the class table, the concentration ledger and a hash.
+- **Transformation**: money columns become a multiple, and the multiple with the exit flag becomes a class.
+- **Research role**: builds the outcome variable and Tables 1 and 2: each company is assigned a class "from its total-value multiple and exit flag".
+- **Equations**: the multiple, and the band that counts as held at cost:
+
+$$
+m_{j}=\frac{r_{j}+u_{j}}{c_{j}},\qquad \lvert m_{j}-1\rvert\le 0.005.
+$$
+
+- **Implementation distinction**: the order of the rules is fixed: written off first, then exited, then active. Many marks are the manager's valuations, so the multiple is not a realised return, and an annotation on every row says so.
+
+### Task 4 — `run_task_4`
+
+- **Inputs**: `frames["labelled_outcomes_df"]`, `study_configuration`, `output_dir`, optional `upstream_outputs`.
+- **Process**: `cross_tabulate_outcome_composition_task_4` groups outcomes by time since investment; `emit_mature_evaluation_set_task_4` selects the mature set; `fit_vintage_diagnostic_task_4` tests entry year as a predictor.
+- **Outputs**: the composition table, the mature set and its hash, the vintage diagnostic and a list of limitations.
+- **Transformation**: 243 labelled investments become a set in which every deal has had at least three years to succeed or fail.
+- **Research role**: removes the censoring problem the paper describes: a score "that merely tracks company age would therefore appear to identify write-offs".
+- **Equations**: with valuation date $t_{v}$ and first investment date $t_{j}$,
+
+$$
+\mathcal{M}=\lbrace j : (t_{v}-t_{j})/365.25\ge 3\rbrace.
+$$
+
+- **Implementation distinction**: the logistic model is fitted once on all deals and then evaluated on both sets, so the contrast shows what elapsed time alone explains.
+
+### Task 5 — `run_task_5`
+
+- **Inputs**: `deck_batch_df`, `pdf_bytes_by_deck_id`, `study_configuration`, `output_dir`, optional `task_1_audit` and `expected_configuration_hash`.
+- **Process**: `enforce_batch_and_provenance_task_5` admits decks; `extract_deck_text_task_5` reads each page with the pinned `pypdf`; `route_unreadable_decks_task_5` sends unreadable pages to the analyst.
+- **Outputs**: admission records, page-level extraction quality, routing decisions and a run manifest. Page text is returned in memory only.
+- **Transformation**: PDF bytes become text per page, with a decision for each page and deck.
+- **Research role**: implements the first step of the system: "An analyst uploads up to 10 PDF decks per batch."
+- **Equations**: the paper gives none. The code excludes a deck when its share of scanned pages exceeds the configured limit:
+
+$$
+\sigma_{d}=\frac{\text{scanned pages}_{d}}{\text{pages}_{d}}\gt 0.20.
+$$
+
+- **Implementation distinction**: a deck is admitted only if it was submitted strictly before the committee date. The 0.20 limit and the routing rule are reconstructions, because the paper does not say what happens to scanned pages.
+
+### Task 6 — `run_task_6`
+
+- **Inputs**: `frames["deck_text_buffer_df"]`, `study_configuration`, `output_dir`, `completion_fn`, `task_1_output`, `run_timestamp_utc`, `max_prompt_tokens`, `instruction_patterns`.
+- **Process**: for each deck it strips instruction-like text, wraps the rest in random delimiters, sends one prompt and checks the reply against a strict schema, with at most one retry.
+- **Outputs**: the profile annex, a failure log, call records and a fidelity ledger.
+- **Transformation**: deck text becomes seven typed fields: company name, sector, stage, capital ask, revenue band, geography and founders.
+- **Research role**: implements the "one LLM pass that produces a structured profile" and two of the defences against injected instructions.
+- **Equations**: the paper gives none. The accounting rule is that every deck is either admitted or logged as failed:
+
+$$
+n_{\mathrm{admitted}}+n_{\mathrm{failed}}=n_{\mathrm{decks}}.
+$$
+
+- **Implementation distinction**: a prompt that is too long is logged as a failure and never shortened. A retry does not show the model its rejected answer.
+
+### Task 7 — `run_task_7`
+
+- **Inputs**: `frames["profile_df"]`, `study_configuration`, `output_dir`.
+- **Process**: one step counts the queries each deck should have, a second writes them from fixed templates, and a third checks the plan against the budget.
+- **Outputs**: `arithmetic_df`, `query_plan_df`, `budget_assertion_df`, the hash of the template wording and a ledger.
+- **Transformation**: a company profile becomes an ordered list of web queries, each with a stable identifier.
+- **Research role**: implements the "templated set of at most 10 web queries", so the model cannot choose what to search for.
+- **Equations**: with $F_{d}$ named founders, $R_{d}$ stated roles among the first three and $M_{d}=1$ when a sector was extracted,
+
+$$
+Q_{d}=\min(F_{d},3)+R_{d}+3+M_{d}\le 10.
+$$
+
+- **Implementation distinction**: the paper describes the template but withholds its wording, so the wording here is a reconstruction. The hard limit of 12 queries is checked as well.
+
+### Task 8 — `run_task_8`
+
+- **Inputs**: `frames["query_plan_df"]`, `study_configuration`, `output_dir`, and optional `search_fn`, `crawl_fn`, `robots_fn`, `tos_restricted_domains` and `sleep_fn`.
+- **Process**: `execute_queries_task_8` runs every query with retries; `crawl_top_two_task_8` fetches the top two pages of each; `emit_compliance_flags_task_8` records robots.txt and terms-of-service flags.
+- **Outputs**: search results, a crawl record, retained page text in memory, failure logs and counters.
+- **Transformation**: queries become at most two bounded passages of text per query.
+- **Research role**: implements the retrieval rule that "the top two pages per query are crawled and truncated to 4,000 characters".
+- **Equations**: characters kept from page $p$, and the wait before retry $k$ with base $b$ and limit $D$:
+
+$$
+n_{p}=\min(\mathrm{length}_{p},4000),\qquad \mathrm{delay}_{k}=\min(b\cdot 2^{k-1},D).
+$$
+
+- **Implementation distinction**: a page that robots.txt or the restricted list forbids is never requested. As in the paper, no date filter is applied, so later information can enter here.
+
+### Task 9 — `run_task_9`
+
+- **Inputs**: `frames`, `study_configuration`, `output_dir`, optional `profile_annex`, `task_1_output` and `registry_lookup_fn`, and `run_timestamp_utc`.
+- **Process**: `fetch_registry_payload_task_9` takes one Companies House snapshot per deck; `route_registry_officers_task_9` sorts officers into confirmed and pending; `emit_registry_record_task_9` writes and hashes the record.
+- **Outputs**: registry payloads, officer tables, one hash per deck and a leakage classification.
+- **Transformation**: a company number or name becomes a fixed record of status, incorporation date, charges and active officers.
+- **Research role**: provides evidence source 1, and discloses its weakness: "The API returns current data."
+- **Equations**: the paper gives none. The code fixes each record by its digest:
+
+$$
+h_{d}=\mathrm{SHA256}\left(\mathrm{JSON}_{\mathrm{canonical}}(\mathrm{record}_{d})\right).
+$$
+
+- **Implementation distinction**: a company that cannot be found still gets a row with empty fields, so missing registry evidence stays visible. The snapshot may contain facts from after the decision.
+
+### Task 10 — `run_task_10`
+
+- **Inputs**: `frames` (registry payload, crawl record, query plan, deck text), `study_configuration`, `output_dir`, `retained_text_buffer`, `registry_hashes`, `total_budget_tokens`, `assembly_timestamp_utc`, optional `scoring_output_df` and `module_graph`.
+- **Process**: `assemble_frozen_bundle_task_10` numbers the sources; `allocate_token_budget_task_10` divides the token budget; `seal_bundle_barrier_task_10` hashes each bundle and tests the seal.
+- **Outputs**: the sealed bundle, budget allocations, one hash per deck and three assertions per deck.
+- **Transformation**: separate pieces of evidence become one numbered list per deck, with the registry record at index 1 and web pages from index 2.
+- **Research role**: implements the pre-fetch pattern, in which "the model cannot change what it retrieves while answering".
+- **Equations**: the paper gives none. The barrier requires assembly to come before every scoring call:
+
+$$
+t_{\mathrm{assembly}}\lt t_{\mathrm{scoring}}.
+$$
+
+- **Implementation distinction**: nothing is written if any assertion fails. The split of the budget (5 percent registry, 60 percent web, 35 percent deck) is a reconstruction.
+
+### Task 11 — `run_task_11`
+
+- **Inputs**: `sealed_bundle`, `study_configuration`, `output_dir`, `completion_client`, `run_timestamp_utc`, `configuration_id`.
+- **Process**: it checks the barrier for every deck, then `execute_scoring_call_task_11` sends one prompt per deck and parses the reply. A rejected reply is tried once more.
+- **Outputs**: six scored rows per accepted deck, call records, failed decks, a disclosure and a fidelity ledger.
+- **Transformation**: a sealed bundle becomes six scores, each with a support label and a cited source number.
+- **Research role**: the reading and rating step: the model "assigns each of six categories a score" and leaves the arithmetic to code.
+- **Equations**: the domains of the score and of the support label:
+
+$$
+s_{i}\in[0,100],\qquad \mathrm{label}_{i}\in\lbrace \text{external},\text{registry},\text{deck only},\text{none}\rbrace.
+$$
+
+- **Implementation distinction**: the label is the model's own judgement, not a match made by code. Temperature is 0.1 with no seed, so a repeated run can give different scores.
+
+### Task 12 — `run_task_12`
+
+- **Inputs**: `profile_df`, `scoring_df`, `study_configuration`, `output_dir`, `task_1_output`, `run_timestamp_utc`.
+- **Process**: `assign_stage_tiers_task_12` reads the tier from the deck's stage wording; `apply_corroboration_ceiling_task_12` applies the ceiling; `dry_run_task_12_scoring_pipeline` computes the composite and tests Proposition 3.1.
+- **Outputs**: stage tiers, scores with the ceiling and composite, property checks and a reconstruction log.
+- **Transformation**: six raw scores and labels become six effective scores and one composite.
+- **Research role**: implements the main guardrail: "It is a ceiling, not a multiplier".
+- **Equations**: Eq. (2) for factual categories, Eq. (1), and the bound when nothing is corroborated. Here $\kappa_{i}=1$ if the label is external or registry and 0 otherwise; vision and founders always keep $s_{i}$:
+
+$$
+\tilde{s}_{i}=\kappa_{i}s_{i}+(1-\kappa_{i})\min(s_{i},c_{\tau}),\qquad S=\frac{\sum_{i=1}^{6}w_{i}\tilde{s}_{i}}{9.0},\qquad S\le\frac{300+6c_{\tau}}{9}.
+$$
+
+- **Implementation distinction**: $c_{\tau}$ is 78 (early), 70 (unknown) or 60 (growth), and growth terms are tested first. The paper gives only example terms, so the full keyword lists are reconstructions.
+
+### Task 13 — `run_task_13`
+
+- **Inputs**: `scoring_output_df`, `sealed_bundle`, `study_configuration`, `output_dir`, `completion_client`, `run_timestamp_utc`.
+- **Process**: `build_sceptic_prompt_task_13` extends the scorer's prompt; `verify_bundle_identity_task_13` proves that the evidence is identical; `execute_sceptic_call_task_13` makes the call; `apply_lower_only_merge_task_13` merges the proposals.
+- **Outputs**: post-sceptic scores, call records, identity checks and an assertion record.
+- **Transformation**: proposed revisions become accepted reductions, and the composite is computed again.
+- **Research role**: the second guardrail: "Code accepts a revision only if it is lower, and limits each reduction to 20 points".
+- **Equations**: Eq. (3), which cannot express an increase:
+
+$$
+\tilde{s}_{i}^{\mathrm{new}}=\max\left(\tilde{s}_{i}-20,\min\left(\tilde{s}_{i},s_{i}^{\mathrm{sceptic}}\right)\right).
+$$
+
+- **Implementation distinction**: any increase found after the merge stops the run. The paper did not test whether the lower-only rule itself causes the gain, and this code does not settle that question.
+
+### Task 14 — `run_task_14`
+
+- **Inputs**: `frames` (scores, decks, officers, sealed bundle), `study_configuration`, `output_dir`, `tenant_id`, `run_timestamp`, optional `upstream_validation`.
+- **Process**: `assemble_triage_records_task_14` builds one record per deal and configuration; `create_audit_store_task_14` creates a SQLite store; `append_triage_record_task_14` adds each record; `export_tenant_records_task_14` writes a JSONL export.
+- **Outputs**: the store, the export, row counts, record identifiers and disclosures.
+- **Transformation**: scores, sources and settings become permanent decision records.
+- **Research role**: the audit trail: records are "append-only by application design and isolated per tenant".
+- **Equations**: validation derives Eq. (2) and Eq. (3) again from the stored scores, so for every category
+
+$$
+s_{i}^{\mathrm{raw}}\ge\tilde{s}_{i}\ge\tilde{s}_{i}^{\mathrm{new}}.
+$$
+
+- **Implementation distinction**: the page text and full prompt are not stored, so a screen can be audited by source but not by passage. As in the paper, there is no hash chain to reveal tampering.
+
+### Task 15 — `run_task_15`
+
+- **Inputs**: `frames`, `study_configuration`, `output_dir`, `mature_df`, `scoring_output_df`, `sceptic_output_df`, `bundle_hash_identity`, `model_id`, `run_timestamp_utc`, `assembly_timestamp_utc`, optional `upstream_outputs`.
+- **Process**: `build_evaluation_configurations_task_15` declares eight configurations; `execute_llm_configurations_task_15` runs the four model arms; `execute_baseline_configurations_task_15` runs the four baselines.
+- **Outputs**: a manifest, long-form scores, baseline predictions, a design audit and limitations.
+- **Transformation**: one set of stored model answers becomes comparable scores for all eight configurations.
+- **Research role**: implements Section 5.4: "All LLM configurations use the same model, evidence context and rubric".
+- **Equations**: the corroboration-only baseline, which contains no judgement of quality:
+
+$$
+S_{j}^{\mathrm{corr}}=\frac{1}{4}\sum_{i=1}^{4}\kappa_{ij}.
+$$
+
+- **Implementation distinction**: total capital invested is never a feature, because follow-on money is decided after the outcome begins to show. Arms with a sceptic use two calls and the others one, so the call budgets are not matched.
+
+### Task 16 — `run_task_16`
+
+- **Inputs**: `frames["scoring_output"]`, `frames["outcome_frame"]`, `study_configuration`, `output_dir`.
+- **Process**: for each configuration it computes Spearman's correlation and two AUCs, checks each against a second method, and calls `percentile_bootstrap_interval_task_16` for the intervals.
+- **Outputs**: point estimates, intervals, score distributions by class and the overlap between classes, in four CSV files.
+- **Transformation**: scores and outcomes per deal become the statistics of Tables 5 and 7.
+- **Research role**: implements the "95% percentile bootstrap intervals over deals with 10,000 resamples".
+- **Equations**: with mid-ranks $r_{j}$ and $q_{j}$ of score and multiple, and classes $P$ and $N$,
+
+$$
+\rho=\frac{\sum_{j}(r_{j}-\bar{r})(q_{j}-\bar{q})}{\sqrt{\sum_{j}(r_{j}-\bar{r})^{2}\sum_{j}(q_{j}-\bar{q})^{2}}},\qquad \mathrm{AUC}=\frac{1}{\lvert P\rvert\lvert N\rvert}\sum_{a\in P}\sum_{b\in N}\left(\mathbf{1}[S_{a}\gt S_{b}]+\tfrac{1}{2}\mathbf{1}[S_{a}=S_{b}]\right).
+$$
+
+- **Implementation distinction**: the seed (42) and the tie rules are choices, because the paper states neither. Every statistic uses the same resampled deals.
+
+### Task 17 — `run_task_17`
+
+- **Inputs**: `config_set` (the configuration, the deals, and scores before and after the guardrails), `output_dir`.
+- **Process**: it checks that the planned calls have no side effects, seals the inputs, draws one shared resampling schedule, computes four paired contrasts and measures the guardrail effects.
+- **Outputs**: contrast blocks, marginal estimates and intervals, hashes and disclosures.
+- **Transformation**: stored scores become differences between configurations on identical deals.
+- **Research role**: implements the comparison design: differences "are tested with a paired bootstrap on the same deals".
+- **Equations**: for resample $b$ of the deals and arms $A$ and $B$,
+
+$$
+\Delta_{b}=\theta_{b}(A)-\theta_{b}(B),\qquad \theta\in\lbrace \rho,\mathrm{AUC}_{0},\mathrm{AUC}_{2}\rbrace.
+$$
+
+- **Implementation distinction**: this task never opens the audit store. The statistics are checked against independent reference calculations before any contrast is returned.
+
+### Task 18 — `run_task_18`
+
+- **Inputs**: `config_set` (the configuration, wide scores, composite and category effects, optional resampling schedule), `output_dir`.
+- **Process**: `declare_inconclusiveness_threshold_task_18` writes the threshold first; the contrasts are then computed and flagged by `apply_inconclusiveness_threshold_task_18`; `compute_guardrail_accounting_task_18` counts the affected deals.
+- **Outputs**: the contrast table, composite differences, guardrail accounting and the threshold declaration.
+- **Transformation**: scores become Tables 6 and 8, with a mark on differences too small to interpret.
+- **Research role**: applies the paper's warning that "differences smaller than that are inconclusive".
+- **Equations**: the Hanley–McNeil standard error at AUC $A$, with $Q_{1}=A/(2-A)$ and $Q_{2}=2A^{2}/(1+A)$:
+
+$$
+\mathrm{SE}=\sqrt{\frac{A(1-A)+(n_{1}-1)(Q_{1}-A^{2})+(n_{0}-1)(Q_{2}-A^{2})}{n_{1}n_{0}}}.
+$$
+
+- **Implementation distinction**: the threshold is written and verified before any contrast is computed, so it cannot be chosen after seeing the results.
+
+### Task 19 — `run_task_19`
+
+- **Inputs**: `frames["scoring_output_df"]`, `frames["outcome_df"]`, `study_configuration`, `output_dir`.
+- **Process**: `compute_per_deal_corroboration_fraction_task_19` computes one fraction per deal; `aggregate_corroboration_by_outcome_bucket_task_19` groups them into five outcome buckets; `test_corroboration_kruskal_wallis_task_19` tests the difference.
+- **Outputs**: fractions, exclusions, the bucket table, the test result and an interpretation block.
+- **Transformation**: four labels per deal become one fraction, and the fractions become Table 4.
+- **Research role**: the leakage diagnostic behind RQ1. The pattern found is one "a hindsight-contaminated retrieval would produce", and also one that genuine early traction would produce.
+- **Equations**: with $n_{g}$ deals and mean rank $\bar{R}_{g}$ in bucket $g$, and $n$ deals in total,
+
+$$
+H=\frac{12}{n(n+1)}\sum_{g=1}^{5}n_{g}\left(\bar{R}_{g}-\frac{n+1}{2}\right)^{2}.
+$$
+
+- **Implementation distinction**: the unit is the deal, not the category label. $H$ has no tie correction; a corrected value is reported only as a diagnostic.
+
+### Task 20 — `run_task_20`
+
+- **Inputs**: `pipeline`, a `LabelAuditPipelineTask20` object holding the audit table, the sealed bundle, upstream outputs, the configuration and the output folder.
+- **Process**: `verify_implementation_smoke_test_task_20` first runs the audit on synthetic data; `compose_label_audit_run_task_20` then runs five audit stages on the real table.
+- **Outputs**: `false_exemption_rate`, `false_cap_rate` and `mechanism_status`, with five files.
+- **Transformation**: reviewer verdicts on evidence labels become two separate error rates.
+- **Research role**: organises the label audit, in which reviewers record whether a label "is confirmed by a cited source".
+- **Equations**: the false-exemption and false-cap rates, never added together:
+
+$$
+\mathrm{FE}=\frac{n_{\mathrm{unconfirmed}}}{n_{\mathrm{corroborated}}},\qquad \mathrm{FC}=\frac{n_{\mathrm{missed}}}{n_{\mathrm{uncorroborated}}}.
+$$
+
+- **Implementation distinction**: a failed synthetic test stops the audit before any audit artefact is written, and the test log is kept.
+
+### Task 21 — `run_task_21`
+
+- **Inputs**: `frames["label_audit_df"]`, `frames["scoring_output_df"]`, `study_configuration`, `output_dir`, optional `upstream_validation`.
+- **Process**: `audit_false_exemptions_task_21` checks labels that escaped the ceiling; `audit_false_caps_task_21` checks labels that were capped; `reconcile_label_audit_task_21` compares both with the published counts.
+- **Outputs**: both audits, the reconciliation, a mechanism status and disclosures about the ceiling, in four JSON files.
+- **Transformation**: 80 reviewed labels become counts of wrong exemptions and wrong caps.
+- **Research role**: reproduces the finding that the labels "were mostly right but imperfect in both directions".
+- **Equations**: the published counts, which are targets and not inputs:
+
+$$
+\mathrm{FE}=6/48=0.125,\qquad \mathrm{FC}=7/32\approx 0.219.
+$$
+
+- **Implementation distinction**: the code never opens a source. It counts the reviewers' recorded verdicts, and the scores are not re-run with evidence found later.
+
+### Task 22 — `run_task_22`
+
+- **Inputs**: `analyst_timing_raw_df`, `study_configuration`, `output_dir`, optional `upstream_audit`.
+- **Process**: three steps verify the cross-over assignment, compute net times from the clocks and estimate the paired saving.
+- **Outputs**: assignment checks, a timing table, the saving with its intervals and an overall gate.
+- **Transformation**: start, end and pause times become minutes per application and one saving per pair.
+- **Research role**: measures RQ4 under the paper's design, where "neither analyst processed the same application twice".
+- **Equations**: for application $a$, and the mean over the $n$ applications,
+
+$$
+\Delta_{a}=t_{a}^{\mathrm{manual}}-t_{a}^{\mathrm{assisted}},\qquad \bar{\Delta}=\frac{1}{n}\sum_{a=1}^{n}\Delta_{a}.
+$$
+
+- **Implementation distinction**: machine time is kept apart from analyst time. Two different analysts handle each pair, so the saving still mixes the workflow with the person, and no significance is claimed.
+
+### Task 23 — `run_task_23`
+
+- **Inputs**: `frames` (claims, reports and evidence bundle), `study_configuration`, `output_dir`, optional `configuration_audit`.
+- **Process**: three steps validate the claims, measure agreement between the two reviewers and count support after reconciliation.
+- **Outputs**: observed agreement, Cohen's $\kappa$, support counts, validation records and four files.
+- **Transformation**: 480 ratings of 240 claims become one contingency table and four counts.
+- **Research role**: answers RQ5, with agreement measured "on their initial ratings, calculated before reconciliation".
+- **Equations**: with observed agreement $p_{o}$ and row and column shares $p_{k+}$ and $p_{+k}$ of rating $k$,
+
+$$
+\kappa=\frac{p_{o}-p_{e}}{1-p_{e}},\qquad p_{e}=\sum_{k=1}^{4}p_{k+}p_{+k}.
+$$
+
+- **Implementation distinction**: agreement uses only the first ratings, while the support counts use only the reconciled ones. Mixing them would measure the discussion and not the reviewers.
+
+### Task 24 — `run_task_24`
+
+- **Inputs**: `frames` (corrections, reports, material issues), `study_configuration`, `output_dir`, optional `configuration_audit` and `claim_support_summary`.
+- **Process**: `classify_and_count_corrections_task_24` sorts corrections into four types; `record_material_issues_task_24` counts omissions; `reconcile_post_correction_residual_task_24` computes what remains.
+- **Outputs**: counts by type and by report, issues, the residual, a fidelity ledger and one JSON report.
+- **Transformation**: a log of edits becomes the counts of Table 11 and the last rows of Table 10.
+- **Research role**: records the cost of using the reports: "Fourteen of the 20 needed at least one correction".
+- **Equations**: unsupported statements left after correction, 10 less 8 in the paper:
+
+$$
+n_{\mathrm{residual}}=n_{\mathrm{not\ supported}}-n_{\mathrm{removed\ or\ replaced}}.
+$$
+
+- **Implementation distinction**: severity is not rated, as in the paper. If no support counts are supplied, the published ones are used as a declared default, and `support_counts_source` says so.
+
+### Task 25 — `run_task_25`
+
+- **Inputs**: `observed_values` (computed metrics by target name), `study_configuration`, `output_dir`, optional `configuration_sha256`.
+- **Process**: `build_reconciliation_table_task_25` compares each result with its target; `classify_divergences_task_25` puts each failure in one of five buckets; `emit_divergence_attribution_task_25` writes the table and sets the gate.
+- **Outputs**: the reconciliation table, passed and failed counts, the divergence table and `execution_gate`.
+- **Transformation**: numbers become a list of targets met or missed, each miss with a likely reason.
+- **Research role**: tests how far a reconstruction agrees with the paper, which says that "the design can be reimplemented".
+- **Equations**: the test for target $k$ with tolerance $\varepsilon_{k}$:
+
+$$
+\lvert \mathrm{observed}_{k}-\mathrm{target}_{k}\rvert\le\varepsilon_{k}.
+$$
+
+- **Implementation distinction**: the gate closes when a value the paper states outright is missed. A miss that traces to an undisclosed setting is reported but does not close it.
+
+### Task 26 — `run_task_26`
+
+- **Inputs**: `frames` (upstream tables that name parameters), `study_configuration`, `output_dir`.
+- **Process**: `emit_non_claims_task_26` writes six non-claims; `emit_fidelity_ledger_task_26` lists every parameter with its source; `emit_governance_statement_task_26` writes the availability and governance tables.
+- **Outputs**: five CSV files, counts by fidelity flag, a closure report and the pipeline fingerprint.
+- **Transformation**: the whole configuration becomes a ledger that separates what the paper states from what was reconstructed.
+- **Research role**: keeps the paper's limits visible, above all that the results "do not establish screening skill".
+- **Equations**: the paper gives none. The ledger ends with a digest of the configuration $C$ and its own rows $L$:
+
+$$
+f=\mathrm{SHA256}\left(\mathrm{JSON}_{\mathrm{canonical}}(C,L)\right).
+$$
+
+- **Implementation distinction**: the configuration must describe the work as a reconstruction of the design. A configuration that calls it a replication is refused.
+
+### `run_task_27`
+
+This is the top-level orchestrator, which performs the end-to-end run. It takes one `PipelineRequest`, which holds the input tables, the configuration, the search, crawl, registry and model functions, and the identity of the run. It checks each orchestrator's signature against its declared inputs, then runs Tasks 1 to 26 in order. Task 11 runs once for each model configuration, and a deck that a stage cannot process is removed from the later stages and listed with the reason. The result contains the status of every stage, all returned artefacts, the written files and a fingerprint of the run. With `stop_on_failure` set, the first failed stage ends the run. Otherwise the failure is recorded and later stages continue, but a later stage that needs the missing result ends the run with a `PipelineBindingError`.
